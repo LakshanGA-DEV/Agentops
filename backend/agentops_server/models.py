@@ -9,6 +9,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import JSON, Boolean, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import false as sa_false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base, UTCDateTime, new_id, utcnow
@@ -201,6 +202,8 @@ class Dataset(Base):
     is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
     archived: Mapped[bool] = mapped_column(Boolean, default=False)
     current_version_id: Mapped[str | None] = mapped_column(String(32), default=None)
+    # Provenance: source, license, objective, split, scoring, limitations, contamination notes.
+    governance: Mapped[Json] = mapped_column(JSON, default=dict, server_default="{}")
     created_at: Mapped[datetime] = created()
 
 
@@ -461,6 +464,8 @@ class Evaluation(Base):
     judge_provider: Mapped[str] = mapped_column(String(40), default="")
     judge_model: Mapped[str] = mapped_column(String(120), default="")
     cost_usd: Mapped[float | None] = mapped_column(Float, default=None)
+    # True when the judge is the same model that produced the answer, so the score is not independent.
+    self_judged: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())
     created_at: Mapped[datetime] = created()
 
 
@@ -596,4 +601,105 @@ class Webhook(Base):
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     last_status: Mapped[str] = mapped_column(String(200), default="")
     last_attempt_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=None)
+    created_at: Mapped[datetime] = created()
+
+
+# ---------------------------------------------------------------- model intelligence lab
+
+
+class ModelProfile(Base):
+    """A registered model: identity, where it runs, and what it is known (with a source) to support."""
+
+    __tablename__ = "model_profiles"
+    __table_args__ = (UniqueConstraint("project_id", "name"),)
+    id: Mapped[str] = pk()
+    project_id: Mapped[str] = fk("projects.id")
+    name: Mapped[str] = mapped_column(String(120))
+    provider: Mapped[str] = mapped_column(String(40))
+    model: Mapped[str] = mapped_column(String(120))
+    version_label: Mapped[str] = mapped_column(String(120), default="")
+    deployment: Mapped[str] = mapped_column(String(20), default="api")  # api | local | synthetic
+    credential_id: Mapped[str | None] = fk("provider_credentials.id", nullable=True, ondelete="SET NULL")
+    modalities: Mapped[list[str]] = mapped_column(JSON, default=list)
+    context_window: Mapped[int | None] = mapped_column(Integer, default=None)
+    context_source: Mapped[str] = mapped_column(String(500), default="")
+    parameters: Mapped[Json] = mapped_column(JSON, default=dict)
+    runtime: Mapped[Json] = mapped_column(JSON, default=dict)  # artifact, quantization, hardware ... for local models
+    notes: Mapped[str] = mapped_column(Text, default="")
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    status: Mapped[str] = mapped_column(String(20), default="untested")  # untested | connected | failed
+    status_detail: Mapped[str] = mapped_column(Text, default="")
+    observed_model: Mapped[str] = mapped_column(String(120), default="")
+    last_verified_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=None)
+    created_at: Mapped[datetime] = created()
+
+
+class ModelEvaluation(Base):
+    """One model answering one immutable dataset version under one recorded protocol."""
+
+    __tablename__ = "model_evaluations"
+    __table_args__ = (
+        Index("ix_model_evaluations_project", "project_id", "created_at"),
+        Index("ix_model_evaluations_protocol", "profile_id", "protocol_hash"),
+    )
+    id: Mapped[str] = pk()
+    project_id: Mapped[str] = fk("projects.id", index=False)
+    profile_id: Mapped[str] = fk("model_profiles.id", index=False)
+    dataset_version_id: Mapped[str] = fk("dataset_versions.id", ondelete="RESTRICT")
+    experiment_id: Mapped[str | None] = fk("experiments.id", nullable=True, ondelete="SET NULL")
+    group_id: Mapped[str] = mapped_column(String(32), index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    capability: Mapped[str] = mapped_column(String(40))
+    status: Mapped[str] = mapped_column(String(20), default="queued")
+    # queued | running | completed | stopped | cancelled | interrupted | failed
+    trials: Mapped[int] = mapped_column(Integer, default=1)
+    seed: Mapped[int] = mapped_column(Integer, default=0)
+    protocol: Mapped[Json] = mapped_column(JSON, default=dict)
+    protocol_hash: Mapped[str] = mapped_column(String(64))
+    acceptance: Mapped[Json] = mapped_column(JSON, default=dict)  # fixed when the evaluation is created
+    model_snapshot: Mapped[Json] = mapped_column(JSON, default=dict)
+    limits: Mapped[Json] = mapped_column(JSON, default=dict)
+    estimate: Mapped[Json] = mapped_column(JSON, default=dict)
+    price_version_id: Mapped[str | None] = mapped_column(String(32), default=None)
+    synthetic: Mapped[bool] = mapped_column(Boolean, default=False)
+    total: Mapped[int] = mapped_column(Integer, default=0)
+    done: Mapped[int] = mapped_column(Integer, default=0)
+    input_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    cost_usd: Mapped[float | None] = mapped_column(Float, default=None)
+    summary: Mapped[Json] = mapped_column(JSON, default=dict)
+    error: Mapped[str] = mapped_column(Text, default="")
+    created_by: Mapped[str] = mapped_column(String(32), default="")
+    created_at: Mapped[datetime] = created()
+    started_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=None)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=None)
+
+
+class ModelResponse(Base):
+    """One answer. Trial-level rows are kept, so every aggregate can be recomputed."""
+
+    __tablename__ = "model_responses"
+    __table_args__ = (UniqueConstraint("evaluation_id", "case_key", "trial"),)
+    id: Mapped[str] = pk()
+    evaluation_id: Mapped[str] = fk("model_evaluations.id", index=False)
+    case_id: Mapped[str | None] = fk("test_cases.id", nullable=True, ondelete="SET NULL")
+    case_key: Mapped[str] = mapped_column(String(80))
+    trial: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(10))  # ok | error | timeout
+    verdict: Mapped[str] = mapped_column(String(14))
+    # correct | partial | incorrect | unsupported | abstained | invalid | missing | unverifiable | failed
+    score: Mapped[float] = mapped_column(Float, default=0.0)
+    output: Mapped[Any] = mapped_column(JSON(none_as_null=True), nullable=True, default=None)
+    parsed: Mapped[Any] = mapped_column(JSON(none_as_null=True), nullable=True, default=None)
+    detail: Mapped[Json] = mapped_column(JSON, default=dict)
+    confidence: Mapped[float | None] = mapped_column(Float, default=None)
+    latency_ms: Mapped[float | None] = mapped_column(Float, default=None)
+    ttft_ms: Mapped[float | None] = mapped_column(Float, default=None)
+    input_tokens: Mapped[int | None] = mapped_column(Integer, default=None)
+    output_tokens: Mapped[int | None] = mapped_column(Integer, default=None)
+    cached_tokens: Mapped[int | None] = mapped_column(Integer, default=None)
+    cost_usd: Mapped[float | None] = mapped_column(Float, default=None)
+    attempts: Mapped[int] = mapped_column(Integer, default=1)
+    response_model: Mapped[str] = mapped_column(String(120), default="")
+    error: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = created()

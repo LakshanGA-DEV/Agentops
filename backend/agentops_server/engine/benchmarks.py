@@ -330,6 +330,16 @@ def summarise(runs: list[Run], seed: int = 0) -> dict[str, Any]:
     }
 
 
+def config_changes(baseline: dict[str, Any], other: dict[str, Any]) -> list[dict[str, Any]]:
+    """The settings that differ between two agents, so a result can be tied to what was really changed."""
+    quiet = {"credential_id"}
+    return [
+        {"setting": key, "from": baseline.get(key), "to": other.get(key)}
+        for key in sorted(set(baseline) | set(other))
+        if key not in quiet and baseline.get(key) != other.get(key)
+    ]
+
+
 def benchmark_results(db: Session, benchmark: Benchmark) -> dict[str, Any]:
     configs = list(
         db.scalars(
@@ -371,6 +381,7 @@ def benchmark_results(db: Session, benchmark: Benchmark) -> dict[str, Any]:
                 "model": config.resolved_config.get("model"),
                 "architecture": config.resolved_config.get("architecture"),
                 "overrides": config.overrides,
+                "changes": config_changes(configs[0].resolved_config, config.resolved_config),
                 "metrics": summarise(mine, benchmark.seed),
                 "scores": scores[config.id],
             }
@@ -406,6 +417,9 @@ def benchmark_results(db: Session, benchmark: Benchmark) -> dict[str, Any]:
         "notes": [
             "Success is decided by objective evaluators and execution errors. Judge scores are shown separately.",
             "Intervals resample whole tasks, because repeated trials of one task are not independent.",
+            "A benchmark measures the whole agent. A failure can come from the model, the prompt, a tool or the "
+            "infrastructure, so it is not a verdict on the model. When several settings differ, the effect of each "
+            "one cannot be separated.",
             "Comparisons are not corrected for multiple testing. Treat them as exploratory.",
         ],
     }

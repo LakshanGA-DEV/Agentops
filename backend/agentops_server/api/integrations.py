@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import Field
@@ -189,7 +189,10 @@ class PriceEntry(Body):
     model: str = Field(min_length=1, max_length=120)
     input_per_million: float = Field(ge=0, le=100_000)
     output_per_million: float = Field(ge=0, le=100_000)
+    cached_input_per_million: float | None = Field(None, ge=0, le=100_000)
     source: str = Field(min_length=1, max_length=500)  # where the figure came from
+    retrieved_at: str = Field("", max_length=30)  # when it was read there
+    currency: Literal["USD"] = "USD"
     synthetic: bool = False
 
 

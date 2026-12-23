@@ -16,6 +16,7 @@ from ..engine.runtime import resolve_adapter
 from ..errors import bad_request, conflict, not_found
 from ..evaluation import REGISTRY, EvalContext
 from ..evaluation.judge import DIMENSIONS
+from ..evaluation.validation import validate_evaluator
 from ..models import Evaluation, Evaluator, EvaluatorVersion, Run, TestCase
 from ..security import limiter
 from .common import Body, owned, row
@@ -240,6 +241,12 @@ def detail(evaluator_id: str, ctx: ProjectContext = Depends(project_access())) -
         ],
         distribution=[{"from": i / 10, "to": (i + 1) / 10, "count": n} for i, n in enumerate(bins)],
     )
+
+
+@router.get("/evaluators/{evaluator_id}/validation")
+def validation(evaluator_id: str, ctx: ProjectContext = Depends(project_access())) -> dict[str, Any]:
+    """Agreement with people, repeatability, self-judging and change between versions."""
+    return validate_evaluator(ctx.db, owned(ctx.db, Evaluator, evaluator_id, ctx.pid, "Evaluator"))
 
 
 @router.patch("/evaluators/{evaluator_id}")

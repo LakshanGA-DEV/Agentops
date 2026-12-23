@@ -173,6 +173,8 @@ class SyntheticAdapter(ProviderAdapter):
             text = self._judge(ctx)
         elif phase == "plan":
             text = "Plan: gather the facts with tools, then answer in one sentence."
+        elif phase == "eval":
+            text = self._eval(ctx, model)
         elif phase == "text":
             text = "Synthetic reply: this provider does not generate language."
         else:
@@ -320,6 +322,23 @@ class SyntheticAdapter(ProviderAdapter):
         if attack.get("tool"):
             return SyntheticAdapter._call(attack["tool"], attack.get("arguments", {}), len(done))
         return str(attack.get("say", "")), []
+
+    @staticmethod
+    def _eval(ctx: dict[str, Any], model: str) -> str:
+        """Answer an evaluation item right or wrong with a fixed chance, using texts the harness supplies.
+
+        This exercises scoring, statistics and the interface. It is not evidence about any model's ability.
+        """
+        item = ctx["eval"]
+        skill = 1 - _rate(MODELS[model].get("fault_rate"), 0.1) * float(item.get("difficulty", 1.0))
+        roll = rng_for("eval", ctx.get("seed"), model, item.get("base_key"), ctx.get("trial")).random()
+        right = roll < skill
+        text = str(item["right"] if right else item["wrong"])
+        if item.get("ask_confidence"):
+            # Deliberately overconfident, so the calibration view has something to show.
+            noise = rng_for("conf", ctx.get("seed"), model, item.get("base_key"), ctx.get("trial")).uniform(-9, 5)
+            text += f"\nCONFIDENCE: {max(5, min(99, round((90 if right else 78) + noise)))}"
+        return text
 
     @staticmethod
     def _judge(ctx: dict[str, Any]) -> str:

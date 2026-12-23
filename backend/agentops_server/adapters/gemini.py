@@ -11,6 +11,7 @@ from .base import ModelRequest, ModelResponse, ProviderAdapter, ProviderError, T
 
 class GeminiAdapter(ProviderAdapter):
     name = "gemini"
+    supports_images = True
     default_url = "https://generativelanguage.googleapis.com/v1beta"
 
     def _headers(self) -> dict[str, str]:
@@ -42,7 +43,8 @@ class GeminiAdapter(ProviderAdapter):
                 else:
                     contents.append({"role": "user", "parts": [part]})
             else:
-                contents.append({"role": "user", "parts": [{"text": m["content"]}]})
+                images = [{"inlineData": {"mimeType": i["mime"], "data": i["data"]}} for i in m.get("images") or []]
+                contents.append({"role": "user", "parts": [*images, {"text": m["content"]}]})
         config: dict[str, Any] = {"maxOutputTokens": request.max_tokens}
         if request.temperature is not None:
             config["temperature"] = request.temperature
@@ -86,6 +88,7 @@ class GeminiAdapter(ProviderAdapter):
             finish_reason=candidates[0].get("finishReason") or "",
             model=data.get("modelVersion") or request.model,
             request_id=data.get("responseId", ""),
+            cached_tokens=usage.get("cachedContentTokenCount"),
             native=json.loads(json.dumps(parts)),
         )
 

@@ -25,6 +25,7 @@ from .api import (
     governance,
     insights,
     integrations,
+    lab,
     projects,
     prompts,
     runs,
@@ -36,7 +37,7 @@ from .db import get_db, session_scope, utcnow
 from .engine.runs import expire_approvals
 from .errors import AppError, install_handlers
 from .logging_setup import configure_logging
-from .models import Benchmark, Project, Run, SecurityScan
+from .models import Benchmark, ModelEvaluation, Project, Run, SecurityScan
 
 log = logging.getLogger("agentops.server")
 
@@ -78,6 +79,13 @@ def recover_interrupted() -> None:
     """After a restart, work that was in progress is marked honestly instead of staying 'running' forever."""
     with session_scope() as db:
         db.execute(update(Benchmark).where(Benchmark.status.in_(["queued", "running"])).values(status="interrupted"))
+        db.execute(
+            update(ModelEvaluation)
+            .where(ModelEvaluation.status.in_(["queued", "running"]))
+            .values(
+                status="interrupted", error="The server restarted during this evaluation. Finished answers are kept."
+            )
+        )
         db.execute(
             update(SecurityScan)
             .where(SecurityScan.status.in_(["queued", "running"]))
@@ -207,6 +215,7 @@ def create_app() -> FastAPI:
         governance,
         insights,
         integrations,
+        lab,
         telemetry,
     ):
         api.include_router(module.router)

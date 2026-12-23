@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any
@@ -26,7 +27,7 @@ class ToolCall:
 class ModelRequest:
     model: str
     messages: list[dict[str, Any]]
-    # {"role": "user", "content": str}
+    # {"role": "user", "content": str, "images": [{"mime": str, "data": base64}]?}
     # {"role": "assistant", "content": str, "tool_calls": [...], "native": provider-specific content}
     # {"role": "tool", "tool_call_id": str, "name": str, "content": str}
     system: str = ""
@@ -35,6 +36,8 @@ class ModelRequest:
     max_tokens: int = 1024
     seed: int | None = None
     timeout: float = 60.0
+    logprobs: bool = False  # ask for the probability of the answer tokens, where the provider offers it
+    stream: bool = False  # measure the time to first token, where the adapter supports streaming
     context: dict[str, Any] = field(default_factory=dict)  # used only by the synthetic provider
 
 
@@ -51,6 +54,9 @@ class ModelResponse:
     native: Any = None
     ignored_parameters: list[str] = field(default_factory=list)
     simulated_latency_ms: float | None = None
+    cached_tokens: int | None = None
+    ttft_ms: float | None = None
+    token_logprobs: list[tuple[str, float]] | None = None
 
 
 class ProviderError(Exception):
@@ -71,6 +77,9 @@ class ProviderError(Exception):
 class ProviderAdapter(ABC):
     name: str = ""
     synthetic: bool = False
+    supports_images: bool = False
+    supports_logprobs: bool = False
+    supports_streaming: bool = False
 
     def __init__(self, base_url: str = "", secret: str | None = None) -> None:
         self.base_url = base_url.rstrip("/")
@@ -150,3 +159,39 @@ def _http_error(status: int, text: str) -> ProviderError:
 
 def as_app_error(exc: ProviderError) -> AppError:
     return AppError(502, f"provider_{exc.kind}", exc.message)
+
+
+def http_sse(
+    url: str, headers: dict[str, str], body: dict[str, Any], timeout: float
+) -> tuple[list[dict[str, Any]], float | None]:
+    """POST and read a server-sent event stream. Returns the JSON events and when the first content arrived (ms)."""
+    events: list[dict[str, Any]] = []
+    first: float | None = None
+    began = time.perf_counter()
+    size = 0
+    try:
+        with guarded_client(timeout) as client, client.stream("POST", url, headers=headers, json=body) as response:
+            if not 200 <= response.status_code < 300:
+                raise _http_error(response.status_code, response.read().decode("utf-8", "replace"))
+            for line in response.iter_lines():
+                size += len(line)
+                if size > MAX_RESPONSE_BYTES:
+                    raise ProviderError("bad_response", "The response was larger than 10 MB")
+                if time.perf_counter() - began > timeout:
+                    raise ProviderError("timeout", f"The answer took longer than {timeout:.0f} seconds", retryable=True)
+                if not line.startswith("data:") or line[5:].strip() in ("", "[DONE]"):
+                    continue
+                event = json.loads(line[5:])
+                delta = ((event.get("choices") or [{}])[0].get("delta") or {}) if isinstance(event, dict) else {}
+                if first is None and delta.get("content"):
+                    first = (time.perf_counter() - began) * 1000
+                events.append(event)
+    except BlockedAddressError as exc:
+        raise ProviderError("network", str(exc)) from exc
+    except httpx.TimeoutException as exc:
+        raise ProviderError("timeout", f"No response within {timeout:.0f} seconds", retryable=True) from exc
+    except httpx.HTTPError as exc:
+        raise ProviderError("network", f"Could not reach the endpoint: {exc}", retryable=True) from exc
+    except json.JSONDecodeError as exc:
+        raise ProviderError("bad_response", "The stream contained invalid JSON") from exc
+    return events, first

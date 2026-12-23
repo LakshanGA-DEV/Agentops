@@ -14,7 +14,7 @@ from .. import EVENT_SCHEMA_VERSION, demo, jobs
 from ..context import ProjectContext, audit, current_user, membership_for, project_access
 from ..db import get_db, utcnow
 from ..errors import bad_request, conflict
-from ..models import ApiKey, Benchmark, Notification, Project, Run, SecurityScan, User, Webhook
+from ..models import ApiKey, Benchmark, ModelEvaluation, Notification, Project, Run, SecurityScan, User, Webhook
 from ..netguard import validate_url
 from ..permissions import role_can
 from ..redaction import compile_custom, redact
@@ -59,6 +59,14 @@ class Execution(Body):
     max_concurrency: int = Field(4, ge=1, le=16)
     max_benchmark_runs: int = Field(5000, ge=1, le=20_000)
     monthly_cost_alert_usd: float | None = Field(None, ge=0)
+    # Limits for model evaluations. Work stops at a limit; it never continues past one.
+    max_eval_cost_usd: float = Field(5.0, ge=0, le=100_000)
+    max_eval_tokens: int = Field(2_000_000, ge=1, le=1_000_000_000)
+    max_eval_requests: int = Field(2000, ge=1, le=100_000)
+    max_concurrent_evaluations: int = Field(2, ge=1, le=8)
+    eval_timeout_s: float = Field(60, ge=1, le=600)
+    eval_max_retries: int = Field(2, ge=0, le=6)
+    authorize_above_usd: float = Field(0.5, ge=0, le=100_000)
 
 
 class ProjectSettings(Body):
@@ -148,7 +156,7 @@ def remove(body: ConfirmName, ctx: ProjectContext = Depends(project_access("data
         raise bad_request("Type the project name exactly to confirm")
     audit(ctx.db, ctx.project.workspace_id, ctx.user, "project.deleted", ctx.project.name)
     # Runs refer to test cases and benchmarks, so they go first; the database cascades the rest.
-    for model in (Run, Benchmark, SecurityScan):
+    for model in (Run, Benchmark, SecurityScan, ModelEvaluation):
         ctx.db.execute(delete(model).where(model.project_id == ctx.pid))
     ctx.db.execute(delete(Project).where(Project.id == ctx.pid))
     ctx.db.commit()

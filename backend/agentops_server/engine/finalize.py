@@ -93,6 +93,7 @@ def evaluate_run(
     record.criteria, record.explanation = result.criteria, str(sanitize_payload(result.explanation, settings))
     record.evidence = sanitize_payload(result.evidence, settings)
     if result.judge_model:
+        record.self_judged = (result.judge_provider, version.config.get("model")) == (run.provider, run.model)
         record.judge_provider, record.judge_model = result.judge_provider, result.judge_model
         prices: PriceVersion | None = current_prices(db, run.project_id)
         record.cost_usd = estimate_cost(

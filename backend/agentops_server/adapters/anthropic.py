@@ -13,6 +13,7 @@ LAST_VERSION_WITH_SAMPLING = "2023-06-01"
 
 class AnthropicAdapter(ProviderAdapter):
     name = "anthropic"
+    supports_images = True
     default_url = "https://api.anthropic.com"
 
     def _headers(self) -> dict[str, str]:
@@ -22,6 +23,7 @@ class AnthropicAdapter(ProviderAdapter):
 
     def complete(self, request: ModelRequest) -> ModelResponse:
         messages: list[dict[str, Any]] = []
+        content: Any
         for m in request.messages:
             if m["role"] == "assistant":
                 content = m.get("native")
@@ -40,7 +42,13 @@ class AnthropicAdapter(ProviderAdapter):
                 else:
                     messages.append({"role": "user", "content": [block]})
             else:
-                messages.append({"role": "user", "content": m["content"]})
+                content = m["content"]
+                if m.get("images"):
+                    content = [
+                        {"type": "image", "source": {"type": "base64", "media_type": i["mime"], "data": i["data"]}}
+                        for i in m["images"]
+                    ] + [{"type": "text", "text": m["content"]}]
+                messages.append({"role": "user", "content": content})
         body: dict[str, Any] = {"model": request.model, "max_tokens": request.max_tokens, "messages": messages}
         if request.system:
             body["system"] = request.system
@@ -83,6 +91,7 @@ class AnthropicAdapter(ProviderAdapter):
             model=data.get("model") or request.model,
             request_id=headers.get("request-id", "") or data.get("id", ""),
             native=blocks,
+            cached_tokens=usage.get("cache_read_input_tokens"),
             ignored_parameters=ignored,
         )
 

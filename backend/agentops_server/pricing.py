@@ -39,7 +39,15 @@ def find_price(prices: PriceVersion | None, provider: str, *models: str) -> dict
     return None
 
 
-def estimate_cost(price: dict[str, Any] | None, input_tokens: int | None, output_tokens: int | None) -> float | None:
+def estimate_cost(
+    price: dict[str, Any] | None, input_tokens: int | None, output_tokens: int | None, cached_tokens: int | None = None
+) -> float | None:
+    """Cached tokens are part of the input count. Without a cached rate they are charged at the full rate."""
     if price is None or input_tokens is None or output_tokens is None:
         return None
-    return (input_tokens * price["input_per_million"] + output_tokens * price["output_per_million"]) / 1_000_000
+    rate = price["input_per_million"]
+    cached = min(cached_tokens or 0, input_tokens)
+    cached_rate = price.get("cached_input_per_million")
+    cached_rate = rate if cached_rate is None else cached_rate
+    total = (input_tokens - cached) * rate + cached * cached_rate + output_tokens * price["output_per_million"]
+    return total / 1_000_000

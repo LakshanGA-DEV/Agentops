@@ -48,10 +48,10 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S", "SIM"]
-ignore = ["B008", "S101", "SIM108", "SIM105", "S311"]
+ignore = ["B008", "S101", "SIM108", "SIM105", "S311", "E501"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S", "E501"]
+"tests/*" = ["S"]
 
 [tool.mypy]
 python_version = "3.11"

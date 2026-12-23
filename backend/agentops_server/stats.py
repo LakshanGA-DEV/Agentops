@@ -31,7 +31,7 @@ def stdev(values: Sequence[float]) -> float | None:
     return math.sqrt(sum((v - centre) ** 2 for v in values) / (len(values) - 1))
 
 
-def wilson(successes: int, total: int, z: float = 1.959964) -> tuple[float, float] | None:
+def wilson(successes: int, total: int, z: float = 1.959963984540054) -> tuple[float, float] | None:
     """95% interval for a proportion. Assumes independent observations."""
     if total == 0:
         return None

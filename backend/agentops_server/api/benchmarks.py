@@ -250,7 +250,8 @@ def create_experiment(
 @router.get("/experiments/{experiment_id}")
 def experiment_detail(experiment_id: str, ctx: ProjectContext = Depends(project_access())) -> dict[str, Any]:
     experiment = owned(ctx.db, Experiment, experiment_id, ctx.pid, "Experiment")
-    return row(experiment, benchmarks=experiment_data(ctx.db, experiment)["benchmarks"])
+    data = experiment_data(ctx.db, experiment)
+    return row(experiment, benchmarks=data["benchmarks"], model_evaluations=data["model_evaluations"])
 
 
 @router.patch("/experiments/{experiment_id}")

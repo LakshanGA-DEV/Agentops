@@ -14,13 +14,18 @@ from .db import session_scope, utcnow
 from .engine.agent_config import AgentConfig
 from .engine.benchmarks import create_benchmark, execute_benchmark
 from .engine.runs import create_run, execute_run
+from .lab import harness
+from .lab import suites as lab_suites
+from .lab.suites import install_suite
 from .models import (
     Agent,
     AgentVersion,
     Dataset,
+    DatasetVersion,
     Evaluator,
     EvaluatorVersion,
     Experiment,
+    ModelProfile,
     PriceVersion,
     Project,
     Prompt,
@@ -354,4 +359,76 @@ def populate_demo(project_id: str, user_id: str = "") -> None:
     security_suite.execute_scan(scan_id)
     for run_id in run_ids:
         execute_run(run_id)
+    populate_lab(project_id, user_id)
     log.info("demo project is ready", extra={"project_id": project_id})
+
+
+def populate_lab(project_id: str, user_id: str = "") -> None:
+    """Evaluate the three simulated models alone, so every lab page has labelled synthetic data to show."""
+    from .api.projects import full_settings  # imported here because that module imports this one
+
+    with session_scope() as db:
+        project = db.get(Project, project_id)
+        assert project is not None
+        profiles = [
+            ModelProfile(
+                project_id=project.id,
+                name=name,
+                provider="synthetic",
+                model=model,
+                deployment="synthetic",
+                modalities=["text"],
+                version_label="simulator 1.0",
+                notes="Built-in simulator. It picks a right or wrong answer by chance and understands nothing.",
+            )
+            for name, model in (("Sim Atlas", "sim-atlas"), ("Sim Comet", "sim-comet"), ("Sim Ember", "sim-ember"))
+        ]
+        db.add_all(profiles)
+        keys = [k for k in lab_suites.SUITES if k not in {"multimodal-core", "coding-core"}]
+        installed = {k: install_suite(db, project.id, k, user_id) for k in keys}
+        # Thresholds are written before any result exists, and carry their reason.
+        reasoning = installed["reasoning-core"]
+        reasoning.governance = {
+            **reasoning.governance,
+            "acceptance": {
+                "version": 1,
+                "criteria": [
+                    {
+                        "metric": "success_rate",
+                        "threshold": 0.8,
+                        "rationale": "Demo threshold, chosen to show the three possible verdicts.",
+                    }
+                ],
+                "minimum_tasks": 30,
+                "max_failure_rate": 0.05,
+            },
+        }
+        db.flush()
+        limits = full_settings(project)["execution"]
+        for key, dataset in installed.items():
+            version = db.get(DatasetVersion, dataset.current_version_id)
+            assert version is not None
+            # The first model answers reasoning three times on different seeds, to show drift detection.
+            rounds = 3 if key == "reasoning-core" else 1
+            for turn in range(rounds):
+                options = {
+                    "trials": 3,
+                    "seed": 100 + turn,
+                    "sample": None,
+                    "sample_seed": 0,
+                    "system": "",
+                    "temperature": None,
+                    "max_tokens": 512,
+                    "confidence": lab_suites.SUITES[key].get("confidence", "none"),
+                    "stream": False,
+                    "concurrency": 1,
+                    "timeout_s": limits["eval_timeout_s"],
+                    "max_cost_usd": limits["max_eval_cost_usd"],
+                    "max_total_tokens": limits["max_eval_tokens"],
+                }
+                chosen = profiles if turn == 0 else profiles[:1]
+                plans = [harness.Plan(db, project, p, version, options, limits) for p in chosen]
+                harness.create(
+                    db, project, plans, name="", authorizations=set(), created_by=user_id, experiment_id=None
+                )
+    harness.pump(project_id)

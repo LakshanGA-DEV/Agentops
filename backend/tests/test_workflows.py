@@ -302,14 +302,10 @@ def test_prompt_versions_and_rollback(api):
 
 
 def test_new_prices_do_not_rewrite_history(api, agent):
-    run = lambda: api.get(
-        api.p(
-            "/runs/"
-            + api.post(  # noqa: E731
-                api.p(f"/agents/{agent['id']}/runs"), {"input": "Calculate 1 + 1."}, 202
-            )["id"]
-        )
-    )
+    def run():
+        created = api.post(api.p(f"/agents/{agent['id']}/runs"), {"input": "Calculate 1 + 1."}, 202)
+        return api.get(api.p(f"/runs/{created['id']}"))
+
     before = run()
     entry = {
         "provider": "synthetic",
