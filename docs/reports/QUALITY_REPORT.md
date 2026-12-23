@@ -12,7 +12,7 @@ State of 23 December 2026. Only what was run is reported.
 | Web app, browser | `cd frontend && npm run e2e` | 20 | 20 | 0 | 0 |
 | Metrics against other libraries | `scripts/verify_metrics.py` | 21 | 21 | 0 | 0 |
 | Types and style | mypy, ruff, tsc, ESLint | | no errors | | |
-| Known vulnerabilities in npm packages | `npm audit` | | none reported | | |
+| Known vulnerabilities in packages | `npm audit`, `pip-audit` | | none reported | | |
 
 Run on Linux with 2 cores, and again on GitHub for every push: backend on SQLite and PostgreSQL 17, web app, browser tests, a search for secrets and programs in all commits, and Docker Compose from a clean checkout, where a script signs up, creates the demo project and reads its results.
 
