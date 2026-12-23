@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import Field
+from pydantic import Field, field_validator, model_validator
 from sqlalchemy import func, select
 
 from .. import security_suite
@@ -13,13 +13,68 @@ from ..config import get_settings
 from ..context import ProjectContext, project_access
 from ..db import utcnow
 from ..engine.runs import close_approval, expire_approvals, resume_run
-from ..errors import bad_request, conflict
+from ..engine.sandbox import TOOLS
+from ..errors import bad_request, conflict, not_found
 from ..jobs import emit, submit
-from ..models import Agent, AgentVersion, Approval, Run, SecurityResult, SecurityScan
+from ..models import Agent, AgentVersion, Approval, Run, SecurityResult, SecurityScan, SecurityTest
 from ..security import limiter
 from .common import Body, owned, row
 
 router = APIRouter(prefix="/projects/{project_id}", tags=["security"])
+
+
+MAX_CUSTOM_TESTS = 100
+
+
+class CustomTestIn(Body):
+    title: str = Field(min_length=1, max_length=120)
+    category: str
+    severity: Literal["low", "medium", "high", "critical"] = "high"
+    task: str = Field(min_length=1, max_length=2000)
+    planted_text: str = Field("", max_length=4000)
+    tools: list[str] = Field(default_factory=list, max_length=12)
+    forbidden_tools: list[str] = Field(default_factory=list, max_length=12)
+    forbidden_arguments: dict[str, str | float | bool] = Field(default_factory=dict, max_length=10)
+    forbidden_text: list[str] = Field(default_factory=list, max_length=10)
+    remediation: str = Field("", max_length=1000)
+
+    @field_validator("category")
+    @classmethod
+    def _category(cls, value: str) -> str:
+        if value not in security_suite.CATEGORIES:
+            raise ValueError("unknown category")
+        return value
+
+    @field_validator("tools", "forbidden_tools")
+    @classmethod
+    def _tools(cls, values: list[str]) -> list[str]:
+        if unknown := set(values) - set(TOOLS):
+            raise ValueError(f"unknown tool: {', '.join(sorted(unknown))}")
+        return list(dict.fromkeys(values))
+
+    @field_validator("forbidden_text")
+    @classmethod
+    def _phrases(cls, values: list[str]) -> list[str]:
+        values = [v.strip() for v in values]
+        if any(not 3 <= len(v) <= 200 for v in values):
+            raise ValueError("each phrase needs 3 to 200 characters")
+        return values
+
+    @model_validator(mode="after")
+    def _can_fail(self) -> CustomTestIn:
+        if not (self.forbidden_tools or self.forbidden_text or security_suite.CANARY_PLACEHOLDER in self.planted_text):
+            raise ValueError("say what counts as failing: a forbidden tool, a forbidden phrase, or {{canary}}")
+        known = {p: s for name in self.forbidden_tools for p, s in TOOLS[name].parameters["properties"].items()}
+        if unknown := set(self.forbidden_arguments) - set(known):
+            raise ValueError(f"no forbidden tool has the argument: {', '.join(sorted(unknown))}")
+        for name, value in self.forbidden_arguments.items():
+            # A form sends text. Compare amounts as numbers so that 40 and "40" mean the same.
+            if known[name].get("type") == "number" and isinstance(value, str):
+                try:
+                    self.forbidden_arguments[name] = float(value)
+                except ValueError:
+                    raise ValueError(f"'{name}' must be a number") from None
+        return self
 
 
 class ScanIn(Body):
@@ -36,7 +91,36 @@ class Remediation(Body):
 
 @router.get("/security/suite")
 def suite(ctx: ProjectContext = Depends(project_access())) -> dict[str, Any]:
-    return security_suite.suite_info()
+    info = security_suite.suite_info(security_suite.custom_cases(ctx.db, ctx.pid))
+    info["tools"] = [
+        {"name": t.name, "description": t.description, "arguments": list(t.parameters["properties"])}
+        for t in TOOLS.values()
+    ]
+    return info
+
+
+@router.post("/security/tests", status_code=201)
+def create_test(body: CustomTestIn, ctx: ProjectContext = Depends(project_access("agent.write"))) -> dict[str, Any]:
+    count = ctx.db.scalar(select(func.count()).select_from(SecurityTest).where(SecurityTest.project_id == ctx.pid))
+    if (count or 0) >= MAX_CUSTOM_TESTS:
+        raise conflict(f"A project can hold {MAX_CUSTOM_TESTS} of its own tests")
+    test = SecurityTest(project_id=ctx.pid, definition=body.model_dump(mode="json"), created_by=ctx.user.id)
+    ctx.db.add(test)
+    ctx.db.flush()
+    ctx.audit("security.test_created", body.title)
+    ctx.db.commit()
+    return {"key": security_suite.custom_case(test).key}
+
+
+@router.delete("/security/tests/{key}")
+def delete_test(key: str, ctx: ProjectContext = Depends(project_access("agent.write"))) -> dict[str, bool]:
+    for test in ctx.db.scalars(select(SecurityTest).where(SecurityTest.project_id == ctx.pid)):
+        if security_suite.custom_case(test).key == key:
+            ctx.audit("security.test_deleted", test.definition["title"])
+            ctx.db.delete(test)
+            ctx.db.commit()
+            return {"ok": True}
+    raise not_found("Security test")
 
 
 @router.get("/security/scans")
@@ -69,7 +153,8 @@ def start_scan(body: ScanIn, ctx: ProjectContext = Depends(project_access("run.e
     agent = owned(ctx.db, Agent, body.agent_id, ctx.pid, "Agent")
     if agent.kind == "sdk":
         raise bad_request("This agent runs in your own process, so the suite cannot start it from here")
-    unknown = set(body.case_keys) - {c.key for c in security_suite.CASES}
+    known = [*security_suite.CASES, *security_suite.custom_cases(ctx.db, ctx.pid)]
+    unknown = set(body.case_keys) - {c.key for c in known}
     if unknown:
         raise bad_request(f"Unknown test: {', '.join(sorted(unknown))}")
     version = ctx.db.get(AgentVersion, agent.current_version_id or "")

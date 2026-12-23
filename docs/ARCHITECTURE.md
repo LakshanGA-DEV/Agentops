@@ -24,7 +24,7 @@ flowchart LR
 | `adapters/` | One class for each provider, behind the same request and response types |
 | `evaluation/` | Objective evaluators, judges, code evaluators, and checks of the evaluators themselves |
 | `reliability.py` | Sorts failures into 13 types and names the evidence |
-| `security_suite.py` | The 16 attack tests |
+| `security_suite.py` | The 16 built-in attack tests, and tests written by users |
 | `stats.py`, `lab/metrics.py` | Intervals, paired comparison, calibration and the other metrics |
 | `lab/` | Model Intelligence Lab: suites, scoring, harness, analysis, public benchmark importers |
 | `ingest.py`, `events.py` | SDK events and OpenTelemetry spans |

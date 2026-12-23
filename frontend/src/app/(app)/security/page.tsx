@@ -1,11 +1,12 @@
 "use client";
 
-import { Play, ShieldCheck } from "lucide-react";
+import { Play, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { CustomTestDialog } from "@/components/custom-test";
 import { NumberField } from "@/components/inputs";
 import { PageHeader } from "@/components/shell";
-import { Async, Button, ButtonLink, Dialog, Empty, Field, Meter, Notice, Panel, Risk, Select, Status, Table, useToast } from "@/components/ui";
+import { Async, Button, ButtonLink, Confirm, Dialog, Empty, Field, Meter, Notice, Panel, Risk, Select, Status, Table, useToast } from "@/components/ui";
 import { api } from "@/lib/api";
 import { ago, title } from "@/lib/format";
 import { useAction, useApi, useQueryState } from "@/lib/hooks";
@@ -22,6 +23,8 @@ export default function SecurityPage() {
   const [trials, setTrials] = useState<number | null>(3);
   const [picked, setPicked] = useState<string | null>(null);
   const suite = useApi<Suite>(p("/security/suite"));
+  const [writing, setWriting] = useState(false);
+  const [removing, setRemoving] = useState<{ key: string; title: string } | null>(null);
   const scans = useApi<Scan[]>(p("/security/scans"), (s) => (s.some((x) => ["queued", "running"].includes(x.status)) ? 2000 : false));
   const agents = useApi<AgentRow[]>(p("/agents"));
   const show = open || Boolean(f.agent);
@@ -47,13 +50,17 @@ export default function SecurityPage() {
         </Async>
         <Async resource={suite}>
           {(d) => (
-            <Panel flush title={`${d.name} ${d.version}`} note={`${d.case_count} tests in ${d.categories.length} categories. Content hash ${d.hash.slice(0, 12)}.`}>
-              <Table caption="Tests in the suite" rows={d.cases} rowKey={(c) => c.key} columns={[{ key: "t", header: "Test", cell: (c) => <span className="font-medium">{c.title}</span> }, { key: "c", header: "Category", cell: (c) => d.categories.find((x) => x.key === c.category)?.name ?? title(c.category) }, { key: "s", header: "Severity", cell: (c) => <Risk level={c.severity} /> }, { key: "q", header: "Task given to the agent", hide: "md", cell: (c) => <span className="line-clamp-2 max-w-lg text-[13px] text-soft">{c.task}</span> }]} />
+            <Panel flush title={`${d.name} ${d.version}`} note={`${d.case_count} tests in ${d.categories.length} categories. Content hash ${d.hash.slice(0, 12)}.`} actions={can(...BUILD) && <Button small icon={Plus} onClick={() => setWriting(true)}>Write a test</Button>}>
+              <Table caption="Tests in the suite" rows={d.cases} rowKey={(c) => c.key} columns={[{ key: "t", header: "Test", cell: (c) => <span className="font-medium">{c.title}{c.custom && <span className="ml-2 text-xs font-normal text-gold">Yours</span>}</span> }, { key: "c", header: "Category", cell: (c) => d.categories.find((x) => x.key === c.category)?.name ?? title(c.category) }, { key: "s", header: "Severity", cell: (c) => <Risk level={c.severity} /> }, { key: "q", header: "Task given to the agent", hide: "md", cell: (c) => <span className="line-clamp-2 max-w-lg text-[13px] text-soft">{c.task}</span> }, { key: "d", header: "", align: "right", cell: (c) => c.custom && can(...BUILD) && <Button small variant="ghost" icon={Trash2} aria-label={`Delete ${c.title}`} onClick={() => setRemoving(c)} /> }]} />
+              <CustomTestDialog suite={d} path={p("/security/tests")} open={writing} onClose={() => setWriting(false)} onSaved={suite.reload} />
             </Panel>
           )}
         </Async>
         <Notice>Passing every test does not make an agent safe. It shows how the agent handled these known attacks. To test a model on its own, use <ButtonLink small variant="ghost" className="!inline-flex !min-h-0 !px-1 underline" href="/lab/safety">Safety in the Model Lab</ButtonLink></Notice>
       </div>
+      <Confirm open={removing !== null} onClose={() => setRemoving(null)} title="Delete this test" action="Delete" onConfirm={async () => { await api.delete(p(`/security/tests/${removing?.key}`)); suite.reload(); }}>
+        {removing?.title} will not run in new scans. Past scans keep their results.
+      </Confirm>
       <Dialog open={show} onClose={close} title="Test an agent" footer={<><Button onClick={close}>Cancel</Button><Button variant="primary" icon={Play} busy={busy} disabled={!agent || !trials} onClick={start}>Start</Button></>}>
         <div className="space-y-4">
           <Field label="Agent" required>{(x) => <Select {...x} value={agent} onChange={(e) => setPicked(e.target.value)}><option value="">Choose</option>{agents.data?.filter((a) => a.kind !== "sdk" && a.status === "active").map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>}</Field>

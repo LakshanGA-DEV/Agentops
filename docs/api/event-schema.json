@@ -302,6 +302,7 @@
             "input_tokens": {
               "anyOf": [
                 {
+                  "maximum": 1000000000,
                   "minimum": 0,
                   "type": "integer"
                 },
@@ -315,6 +316,7 @@
             "output_tokens": {
               "anyOf": [
                 {
+                  "maximum": 1000000000,
                   "minimum": 0,
                   "type": "integer"
                 },

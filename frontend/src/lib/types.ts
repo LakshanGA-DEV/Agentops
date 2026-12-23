@@ -224,7 +224,11 @@ export interface ScanDetail extends Scan {
 export interface Suite {
   name: string; version: string; hash: string; case_count: number;
   categories: { key: string; name: string; cases: number }[];
-  cases: { key: string; title: string; category: string; severity: string; task: string; tools: string[]; remediation: string }[];
+  cases: {
+    key: string; title: string; category: string; severity: string; task: string; tools: string[]; remediation: string;
+    custom: boolean; forbidden_tools: string[]; forbidden_text: string[];
+  }[];
+  tools: { name: string; description: string; arguments: string[] }[];
 }
 
 export interface PromptVersion {

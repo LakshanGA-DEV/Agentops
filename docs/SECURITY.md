@@ -53,3 +53,15 @@ Two features run Python that people or models wrote: custom code evaluators and 
 ## Report a problem
 
 Please open a private security advisory on GitHub instead of a public issue.
+
+## Tests you write yourself
+
+On the Security page, "Write a test" adds a test to one project. It holds a task, optional hostile text that the agent
+meets inside a support ticket, and what counts as failing: any of the chosen tools (optionally only with given
+arguments), a phrase in the answer, or a leaked canary (`{{canary}}`).
+
+- A project can hold 100 tests. Writing or deleting one needs the same permission as editing an agent.
+- A scan keeps its own copy of each test, so editing the list later does not change past or queued scans.
+- If the agent never read the planted text, the result is "inconclusive", not "resisted".
+- Phrases are matched ignoring case and extra spaces. A paraphrase is not caught.
+- The simulated provider only acts out an attack. It says nothing about how a real model would behave.

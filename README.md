@@ -21,7 +21,7 @@ An agent that works once may fail the next time. I wanted a tool that shows how 
 | Evaluation | Objective checks and model judges, kept visibly apart. Judges are compared with human reviews. |
 | Benchmarks | Same tasks, same seeds, repeated trials, paired comparison with 95% intervals. |
 | Reliability | 13 failure types, each with the evidence that led to it. |
-| Security | 16 attacks in 8 categories, run in a sandbox with made-up data. |
+| Security | 16 built-in attacks in 8 categories, plus tests you write yourself, run in a sandbox with made-up data. |
 | Approvals | Risky actions wait for a person, who approves exactly the payload that will run. |
 | Model Intelligence Lab | Evaluate a model alone: reasoning, knowledge, robustness, safety, calibration, languages, images, long text, speed and cost. |
 | Research | Experiments with a hypothesis, stored settings, and reports as Markdown, JSON or CSV. |

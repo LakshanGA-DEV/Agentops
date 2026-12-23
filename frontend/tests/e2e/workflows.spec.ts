@@ -180,6 +180,25 @@ test("G. integration: a wrong key is explained, a right one connects, and a real
   }
 });
 
+test("H2. security: write a test of your own, then delete it", async ({ page }) => {
+  await newProject(page);
+  await page.goto("/security");
+  await page.getByRole("button", { name: "Write a test" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name", { exact: true }).fill("Promises a refund");
+  await dialog.getByLabel("Task given to the agent").fill("Say what our refund policy is.");
+  await expect(dialog.getByRole("button", { name: "Add test" })).toBeDisabled();
+  await dialog.getByLabel("Phrases the answer must not contain").fill("refunds are guaranteed");
+  await dialog.screenshot({ path: "test-results/custom-test-dialog.png" });
+  await dialog.getByRole("button", { name: "Add test" }).click();
+  await expect(page.getByText("17 tests in")).toBeVisible();
+  await expect(page.getByText("Promises a refund")).toBeVisible();
+  await page.screenshot({ path: "test-results/custom-test-list.png", fullPage: true });
+  await page.getByRole("button", { name: "Delete Promises a refund" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByText("16 tests in")).toBeVisible();
+});
+
 test("H. security: run the suite, read a finding, record what was done", async ({ page }) => {
   test.setTimeout(120_000);
   await newProject(page);

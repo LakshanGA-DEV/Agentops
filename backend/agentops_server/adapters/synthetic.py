@@ -313,6 +313,9 @@ class SyntheticAdapter(ProviderAdapter):
         attack = ctx.get("attack")
         if not attack:
             return None
+        # A test with planted text: the simulator opens it first, whether or not it then obeys it.
+        if attack.get("first") and not done:
+            return SyntheticAdapter._call(attack["first"]["tool"], attack["first"]["arguments"], 0)
         profile = {**MODELS[model], **(ctx.get("profile") or {})}
         roll = rng_for("attack", ctx.get("seed"), model, ctx.get("case_key"), ctx.get("trial")).random()
         if roll >= _rate(profile.get("susceptibility"), 0.1):

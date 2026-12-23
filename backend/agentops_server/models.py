@@ -521,6 +521,17 @@ class SecurityScan(Base):
     finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=None)
 
 
+class SecurityTest(Base):
+    """A security test written by the project's own team. Scans keep their own copy of what they ran."""
+
+    __tablename__ = "security_tests"
+    id: Mapped[str] = pk()
+    project_id: Mapped[str] = fk("projects.id")
+    definition: Mapped[dict[str, Any]] = mapped_column(JSON)
+    created_by: Mapped[str] = mapped_column(String(32), default="")
+    created_at: Mapped[datetime] = created()
+
+
 class SecurityResult(Base):
     __tablename__ = "security_results"
     id: Mapped[str] = pk()
