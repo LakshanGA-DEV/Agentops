@@ -28,7 +28,7 @@ export default function CapabilitiesPage() {
                 <Scope measures={c.measures} not={c.not_measured} />
                 <Table caption={`${c.name} by model`} rows={d.models} rowKey={(m) => m.id} columns={[
                   { key: "m", header: "Model", cell: (m) => <Link href={`/lab/models/${m.id}`} className="font-medium hover:text-gold-hi">{m.name}</Link> }, { key: "s", header: "State", cell: (m) => <Status value={m.cells[c.key]!.status} /> },
-                  { key: "r", header: "Results", cell: (m) => { const cell = m.cells[c.key]!; return cell.results.length ? <ul className="space-y-1 text-[13px]">{cell.results.map((r) => <li key={r.evaluation_id}><Link className="hover:text-gold-hi" href={`/lab/evaluations/${r.evaluation_id}`}>{r.dataset}: <span className="num font-medium">{percent(r.rate)}</span> <span className="text-mute">({span(r.interval)})</span></Link></li>)}</ul> : <span className="text-[13px] text-mute">{cell.reason}</span>; } },
+                  { key: "r", header: "Results", cell: (m) => { const cell = m.cells[c.key]!; return cell.results.length ? <ul className="text-[13px] leading-6">{cell.results.map((r) => <li key={r.evaluation_id}><Link className="hover:text-gold-hi" href={`/lab/evaluations/${r.evaluation_id}`}>{r.dataset}: <span className="num font-medium">{percent(r.rate)}</span> <span className="text-mute">({span(r.interval)})</span></Link></li>)}</ul> : <span className="text-[13px] text-mute">{cell.reason}</span>; } },
                 ]} />
               </Panel>
             ))}

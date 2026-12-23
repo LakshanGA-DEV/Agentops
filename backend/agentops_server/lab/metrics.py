@@ -12,6 +12,7 @@ from typing import Any
 
 from .. import stats
 
+MIN_BOOTSTRAP = 10  # with fewer tasks, resampling them gives intervals that are far too narrow
 METRICS_VERSION = "1.0"
 MISSING = None
 
@@ -245,24 +246,18 @@ def latency(values: Sequence[float]) -> dict[str, Any]:
 def rate_interval(per_case: Sequence[float], trials: int, seed: int = 0) -> dict[str, Any]:
     """95% interval for a success rate, choosing a method the data can support.
 
-    One trial: Wilson. Several trials: bootstrap over whole tasks, because trials of one task are correlated. When
-    every task has the same rate the bootstrap collapses to a point, so Wilson on the number of tasks is used.
+    Trials of one task are correlated, so the task is the unit. With several trials and at least MIN_BOOTSTRAP tasks,
+    whole tasks are resampled. Otherwise Wilson is used with the number of tasks: a share between 0 and 1 never varies
+    more than a yes-or-no result with the same mean, so this errs on the wide side. It also covers the case where every
+    task has the same rate, for which the bootstrap would collapse to a point.
     """
     n = len(per_case)
     if n == 0:
         return {"low": None, "high": None, "method": "none", "n_tasks": 0}
-    if trials > 1 and len(set(per_case)) > 1:
-        found = stats.cluster_bootstrap(per_case, seed=seed)
-        method = "bootstrap over tasks"
+    if trials > 1 and n >= MIN_BOOTSTRAP and len(set(per_case)) > 1:
+        found, method = stats.cluster_bootstrap(per_case, seed=seed), "bootstrap over tasks"
     else:
-        found = (
-            stats.wilson(round(sum(per_case)), n)
-            if set(per_case) <= {0.0, 1.0}
-            else stats.cluster_bootstrap(per_case, seed=seed)
-        )
-        method = "Wilson" if set(per_case) <= {0.0, 1.0} else "bootstrap over tasks"
-        if found and found[0] == found[1]:
-            found, method = None, "none: every task has the same partial score"
+        found, method = stats.wilson(sum(per_case), n), "Wilson over tasks"
     return {"low": found[0] if found else None, "high": found[1] if found else None, "method": method, "n_tasks": n}
 
 

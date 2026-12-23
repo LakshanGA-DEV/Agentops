@@ -125,8 +125,20 @@ def create_demo(body: DemoIn, user: User = Depends(current_user), db: Session = 
     project.settings = ProjectSettings().model_dump(mode="json")
     audit(db, body.workspace_id, user, "project.created", project.name, project.id, demo=True)
     db.commit()
+    demo.populating.add(project.id)
     jobs.submit(demo.populate_demo, project.id, user.id)
     return row(project)
+
+
+@router.get("/{project_id}/demo")
+def demo_state(ctx: ProjectContext = Depends(project_access())) -> dict[str, bool]:
+    """Whether the demo project's runs and evaluations have finished, so that a newcomer does not see a half-filled one."""
+    open_evaluations = ctx.db.scalar(
+        select(ModelEvaluation.id)
+        .where(ModelEvaluation.project_id == ctx.pid, ModelEvaluation.status.in_(["queued", "running"]))
+        .limit(1)
+    )
+    return {"ready": ctx.pid not in demo.populating and open_evaluations is None}
 
 
 @router.get("/{project_id}")

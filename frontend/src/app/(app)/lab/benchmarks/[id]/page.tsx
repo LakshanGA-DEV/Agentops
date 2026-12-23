@@ -8,7 +8,7 @@ import { IntegrityPanel } from "@/components/lab-parts";
 import { PageHeader } from "@/components/shell";
 import { Async, Badge, Button, ButtonLink, Code, Dialog, Empty, Fact, Field, IconButton, Input, Notice, Panel, Select, Table, Tabs, Textarea, useToast } from "@/components/ui";
 import { api } from "@/lib/api";
-import { duration, integer, percent, pretty, title } from "@/lib/format";
+import { integer, pretty, title } from "@/lib/format";
 import { useAction, useApi, useQueryState } from "@/lib/hooks";
 import { BUILD, useSession } from "@/lib/session";
 import type { LabBenchmark, LabCatalogue, LabGovernance } from "@/lib/types";
@@ -98,7 +98,7 @@ export default function LabBenchmarkPage() {
             </>}
             {f.tab === "preview" && <Async resource={preview}>{(cases) => <div className="grid gap-4 xl:grid-cols-2">{cases.map((c) => <Panel key={c.key} title={title(c.category)} note={`${c.key}${c.turns > 1 ? `, ${c.turns} turns` : ""}`}><div className="space-y-3">{c.system && <Code title="System" text={c.system} max="8rem" />}<Code title="Message" text={c.text} max="14rem" />{/* eslint-disable-next-line @next/next/no-img-element -- a data URL has nothing to optimise */}
               {c.images.map((src, i) => <img key={i} src={src} alt={`Picture sent with case ${c.key}`} className="max-h-52 rounded-md border border-line" />)}<p className="text-[13px] text-soft">Reference: <code className="text-mint">{pretty(c.expected) || "none"}</code>, scored by {title(c.scoring).toLowerCase()}: {d.scorers[c.scoring]}</p></div></Panel>)}</div>}</Async>}
-            {f.tab === "acceptance" && <><AcceptanceForm key={b.governance.acceptance?.version} b={b} metrics={d.acceptance_metrics} onSaved={saved} /><p className="px-1 text-[13px] text-mute">Example: {percent(0.9, 0)} success, or a P95 of {duration(5000)}.</p></>}
+            {f.tab === "acceptance" && <AcceptanceForm key={b.governance.acceptance?.version} b={b} metrics={d.acceptance_metrics} onSaved={saved} />}
             {f.tab === "integrity" && <IntegrityPanel datasetId={id} />}
             {editing && <GovernanceDialog b={b} capabilities={d.capabilities} onClose={() => setEditing(false)} onSaved={() => { toast("Saved"); saved(); }} />}
           </div>

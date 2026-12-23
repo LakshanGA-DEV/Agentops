@@ -2,17 +2,16 @@
 
 import type { ReactNode } from "react";
 import {
-  Area, AreaChart, Bar, BarChart, CartesianGrid, ComposedChart, Line, Pie, PieChart, PolarAngleAxis, PolarGrid, Radar, RadarChart,
+  Area, AreaChart, Bar, BarChart, CartesianGrid, ComposedChart, Line, Pie, PieChart, PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart,
   ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps,
 } from "recharts";
 import { compact, dayLabel, money, percent, points } from "@/lib/format";
-import { useReducedMotion } from "@/lib/hooks";
 import type { Comparison, Daily, FailureShare } from "@/lib/types";
 import { cx } from "./ui";
 
 /** Series colours, in a fixed order. Each series also has its own legend label, so colour is never the only cue. */
 export const SERIES = ["#f7b52c", "#ff5c9d", "#38b0ff", "#b06bff", "#2fe08a", "#ff8a2b", "#8f8ba6"];
-// Lines are not animated: the animation restarts on every refresh, and a page that polls would never show them.
+// Charts are not animated: the animation restarts on every refresh, and a page that polls would never show them.
 const AXIS = { stroke: "#3a3649", tick: { fill: "#a7a4b8", fontSize: 12 }, tickLine: false, axisLine: false } as const;
 
 export function Legend({ items }: { items: { label: string; color: string; dashed?: boolean }[] }) {
@@ -61,7 +60,6 @@ function Frame({ label, height, children, table }: { label: string; height: numb
 }
 
 export function RunTrend({ data, height = 210 }: { data: Daily[]; height?: number }) {
-  const animate = !useReducedMotion();
   const rows = data.map((d) => ({ ...d, day: dayLabel(d.date) }));
   return (
     <Frame label="Runs per day" height={height} table={{ head: ["Day", "Passed", "Failed"], rows: rows.map((r) => [r.day, r.successful, r.failed]) }}>
@@ -74,15 +72,14 @@ export function RunTrend({ data, height = 210 }: { data: Daily[]; height?: numbe
         <XAxis dataKey="day" {...AXIS} minTickGap={18} />
         <YAxis {...AXIS} allowDecimals={false} tickFormatter={compact} width={48} />
         <Tooltip cursor={{ stroke: "#56516b" }} content={(props) => <Tip {...props} format={(_, v) => compact(v)} />} />
-        <Area type="monotone" dataKey="successful" name="Passed" stroke="#f7b52c" strokeWidth={2} fill="url(#fill-gold)" dot={rows.length < 32 && { r: 2.5, fill: "#ffd76a", strokeWidth: 0 }} isAnimationActive={animate} animationDuration={600} />
-        <Area type="monotone" dataKey="failed" name="Failed" stroke="#ff3b52" strokeWidth={2} fill="url(#fill-crimson)" dot={rows.length < 32 && { r: 2.5, fill: "#ff3b52", strokeWidth: 0 }} isAnimationActive={animate} animationDuration={600} />
+        <Area type="monotone" dataKey="successful" name="Passed" stroke="#f7b52c" strokeWidth={2} fill="url(#fill-gold)" dot={rows.length < 32 && { r: 2.5, fill: "#ffd76a", strokeWidth: 0 }} isAnimationActive={false} />
+        <Area type="monotone" dataKey="failed" name="Failed" stroke="#ff3b52" strokeWidth={2} fill="url(#fill-crimson)" dot={rows.length < 32 && { r: 2.5, fill: "#ff3b52", strokeWidth: 0 }} isAnimationActive={false} />
       </AreaChart>
     </Frame>
   );
 }
 
 export function TokensAndCost({ data, height = 280 }: { data: Daily[]; height?: number }) {
-  const animate = !useReducedMotion();
   const rows = data.map((d) => ({ ...d, day: dayLabel(d.date) }));
   return (
     <Frame label="Tokens and estimated cost per day" height={height} table={{ head: ["Day", "Tokens", "Estimated cost"], rows: rows.map((r) => [r.day, r.tokens, money(r.cost_usd)]) }}>
@@ -93,7 +90,7 @@ export function TokensAndCost({ data, height = 280 }: { data: Daily[]; height?: 
         <YAxis yAxisId="a" {...AXIS} tick={{ fill: "#ffd76a", fontSize: 12 }} tickFormatter={compact} width={54} />
         <YAxis yAxisId="b" orientation="right" {...AXIS} tick={{ fill: "#7accff", fontSize: 12 }} tickFormatter={(v: number) => money(v)} width={62} />
         <Tooltip cursor={{ stroke: "#56516b" }} content={(props) => <Tip {...props} format={(n, v) => (n === "Tokens" ? compact(v) : money(v))} />} />
-        <Area yAxisId="a" type="monotone" dataKey="tokens" name="Tokens" stroke="#f7b52c" strokeWidth={2} fill="url(#fill-tokens)" isAnimationActive={animate} animationDuration={600} />
+        <Area yAxisId="a" type="monotone" dataKey="tokens" name="Tokens" stroke="#f7b52c" strokeWidth={2} fill="url(#fill-tokens)" isAnimationActive={false} />
         <Line yAxisId="b" type="monotone" dataKey="cost_usd" name="Estimated cost" stroke="#38b0ff" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
       </ComposedChart>
     </Frame>
@@ -136,7 +133,6 @@ export function LatencyLines({ data, height = 220 }: { data: Daily[]; height?: n
 const FAILURE_COLORS = ["#ff3b52", "#f7b52c", "#38b0ff", "#b06bff", "#8f8ba6"];
 
 export function FailureDonut({ data, centre, sub }: { data: FailureShare[]; centre: string; sub: string }) {
-  const animate = !useReducedMotion();
   const top = data.slice(0, 4);
   const rest = data.slice(4);
   const rows = [...top, ...(rest.length ? [{ category: "other", name: "Other", count: rest.reduce((n, r) => n + r.count, 0), share: rest.reduce((n, r) => n + r.share, 0) }] : [])]
@@ -146,7 +142,7 @@ export function FailureDonut({ data, centre, sub }: { data: FailureShare[]; cent
       <div className="relative mx-auto size-[150px]">
         <Frame label="Failures by category" height={150} table={{ head: ["Category", "Runs", "Share"], rows: rows.map((r) => [r.name, r.count, percent(r.share)]) }}>
           <PieChart accessibilityLayer={false}>
-            <Pie data={rows} dataKey="count" nameKey="name" innerRadius={52} outerRadius={70} paddingAngle={2.5} startAngle={90} endAngle={-270} stroke="none" isAnimationActive={animate} animationDuration={600} />
+            <Pie rootTabIndex={-1} data={rows} dataKey="count" nameKey="name" innerRadius={52} outerRadius={70} paddingAngle={2.5} startAngle={90} endAngle={-270} stroke="none" isAnimationActive={false} />
             <Tooltip content={(props) => <Tip {...props} label={undefined} format={(_, v) => `${v} runs`} />} />
           </PieChart>
         </Frame>
@@ -162,7 +158,6 @@ export function FailureDonut({ data, centre, sub }: { data: FailureShare[]; cent
 }
 
 export function Histogram({ data, height = 180 }: { data: { from: number; to: number; count: number }[]; height?: number }) {
-  const animate = !useReducedMotion();
   const rows = data.map((d) => ({ range: `${d.from.toFixed(1)}–${d.to.toFixed(1)}`, count: d.count }));
   return (
     <Frame label="Distribution of scores" height={height} table={{ head: ["Score", "Evaluations"], rows: rows.map((r) => [r.range, r.count]) }}>
@@ -172,7 +167,7 @@ export function Histogram({ data, height = 180 }: { data: { from: number; to: nu
         <XAxis dataKey="range" {...AXIS} tick={{ fill: "#a7a4b8", fontSize: 11 }} />
         <YAxis {...AXIS} allowDecimals={false} tickFormatter={compact} width={48} />
         <Tooltip cursor={{ fill: "rgb(255 255 255 / 0.04)" }} content={(props) => <Tip {...props} format={(_, v) => compact(v)} />} />
-        <Bar dataKey="count" name="Evaluations" fill="url(#fill-bar)" radius={[3, 3, 0, 0]} isAnimationActive={animate} animationDuration={500} />
+        <Bar dataKey="count" name="Evaluations" fill="url(#fill-bar)" radius={[3, 3, 0, 0]} isAnimationActive={false} />
       </BarChart>
     </Frame>
   );
@@ -180,14 +175,14 @@ export function Histogram({ data, height = 180 }: { data: { from: number; to: nu
 
 /** Each axis is scaled so that the best configuration touches the edge. Raw values are in the table beside it. */
 export function ProfileRadar({ axes, series, height = 270 }: { axes: string[]; series: { name: string; values: (number | null)[] }[]; height?: number }) {
-  const animate = !useReducedMotion();
   const rows = axes.map((axis, i) => ({ axis, ...Object.fromEntries(series.map((s) => [s.name, s.values[i] ?? 0])) }));
   return (
     <Frame label="Relative profile" height={height} table={{ head: ["Measure", ...series.map((s) => s.name)], rows: rows.map((r) => Object.values(r).map((v: unknown) => (typeof v === "number" ? v.toFixed(2) : String(v)))) }}>
       <RadarChart data={rows} outerRadius="72%" accessibilityLayer={false}>
         <PolarGrid stroke="#3a3649" />
         <PolarAngleAxis dataKey="axis" tick={{ fill: "#c0bed0", fontSize: 12 }} />
-        {series.map((s, i) => <Radar key={s.name} dataKey={s.name} stroke={SERIES[i % SERIES.length]} strokeWidth={2} fill={SERIES[i % SERIES.length]} fillOpacity={0.12} isAnimationActive={animate} />)}
+        <PolarRadiusAxis domain={[0, 1]} tick={false} axisLine={false} />
+        {series.map((s, i) => <Radar key={s.name} dataKey={s.name} stroke={SERIES[i % SERIES.length]} strokeWidth={2} fill={SERIES[i % SERIES.length]} fillOpacity={0.12} isAnimationActive={false} />)}
         <Tooltip content={(props) => <Tip {...props} format={(_, v) => v.toFixed(2)} />} />
       </RadarChart>
     </Frame>
@@ -200,7 +195,7 @@ export function IntervalPlot({ rows }: { rows: { label: string; value: number | 
     <div>
       <ul className="space-y-3.5">
         {rows.map((r, i) => (
-          <li key={r.label} className="grid grid-cols-[minmax(90px,170px)_1fr_112px] items-center gap-3 text-[13px]">
+          <li key={i} className="grid grid-cols-[minmax(90px,170px)_1fr_112px] items-center gap-3 text-[13px]">
             <span className="truncate" title={r.label}>{r.label}</span>
             <span aria-hidden className="relative h-6 rounded-sm bg-[linear-gradient(90deg,#23212f_1px,transparent_1px)] bg-[length:25%_100%]">
               {r.interval && <span className="absolute top-1/2 h-[5px] -translate-y-1/2 rounded-full opacity-45" style={{ left: `${r.interval[0] * 100}%`, width: `${Math.max(0.6, (r.interval[1] - r.interval[0]) * 100)}%`, background: SERIES[i % SERIES.length] }} />}

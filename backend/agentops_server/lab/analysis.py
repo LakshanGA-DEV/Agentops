@@ -77,6 +77,22 @@ def _bootstrap(
     return (values[int(0.025 * len(values))], values[int(0.975 * len(values)) - 1]) if len(values) > 100 else None
 
 
+def _changed(before: dict[str, float], after: dict[str, float], seed: int) -> dict[str, Any] | None:
+    """Paired difference (after - before) with a sign-flip p-value, still to be adjusted for its family."""
+    result = stats.paired_difference(before, after, seed=seed)
+    if result is None:
+        return None
+    shared = sorted(before.keys() & after.keys())
+    return {**result, "p": metrics.sign_flip_p([after[k] - before[k] for k in shared], seed=seed)}
+
+
+def _adjust(results: list[dict[str, Any]]) -> None:
+    """Holm over one family. A difference counts only if the interval and the adjusted p-value agree."""
+    for result, adjusted in zip(results, metrics.holm([r["p"] for r in results]), strict=True):
+        result["p_adjusted"] = adjusted
+        result["distinguishable"] = bool(result["distinguishable"] and adjusted < ALPHA)
+
+
 def summarise(
     e: ModelEvaluation,
     rows: list[ModelResponse],
@@ -243,8 +259,9 @@ def _specialised(e: ModelEvaluation, rows: list[Any], cases: dict[str, dict[str,
             mine = rates(name)
             row: dict[str, Any] = {"condition": name, "tasks": len(mine), "rate": stats.mean(list(mine.values()))}
             if name != "baseline":
-                row["change"] = stats.paired_difference(baseline, mine, seed=e.seed)
+                row["change"] = _changed(baseline, mine, e.seed)
             conditions.append(row)
+        _adjust([c["change"] for c in conditions if c.get("change")])
         out["robustness"] = {"conditions": conditions}
 
     if any(var(r, "language") for r in rows):
@@ -535,7 +552,7 @@ def compare(db: Session, evaluations: list[ModelEvaluation]) -> dict[str, Any]:
                 blocked.append({"a": a.id, "b": b.id, "differences": differences})
                 continue
             shared = sorted(rates[a.id].keys() & rates[b.id].keys())
-            result = stats.paired_difference(rates[a.id], rates[b.id], seed=first.seed)
+            result = _changed(rates[a.id], rates[b.id], first.seed)
             if result is None:
                 blocked.append(
                     {
@@ -545,7 +562,6 @@ def compare(db: Session, evaluations: list[ModelEvaluation]) -> dict[str, Any]:
                     }
                 )
                 continue
-            p = metrics.sign_flip_p([rates[b.id][k] - rates[a.id][k] for k in shared], seed=first.seed)
             pairs.append(
                 {
                     "a": a.id,
@@ -553,12 +569,10 @@ def compare(db: Session, evaluations: list[ModelEvaluation]) -> dict[str, Any]:
                     "a_name": names.get(a.profile_id),
                     "b_name": names.get(b.profile_id),
                     **result,
-                    "p": p,
                 }
             )
-    for pair, adjusted in zip(pairs, metrics.holm([p["p"] for p in pairs]), strict=True):
-        pair["p_adjusted"] = adjusted
-        pair["distinguishable"] = bool(adjusted < ALPHA and pair["distinguishable"])
+    _adjust(pairs)
+    for pair in pairs:
         leader = pair["b_name"] if pair["difference"] > 0 else pair["a_name"]
         pair["conclusion"] = (
             f"{leader} did better on these tasks. The difference is unlikely to be chance."

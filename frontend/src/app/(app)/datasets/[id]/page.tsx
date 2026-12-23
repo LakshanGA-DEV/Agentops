@@ -17,7 +17,7 @@ const LIMIT = 25;
 
 export default function DatasetPage() {
   const { id } = useParams<{ id: string }>();
-  const { p, can, role } = useSession();
+  const { p, project, can, role } = useSession();
   const router = useRouter();
   const toast = useToast();
   const { busy, run } = useAction();
@@ -40,7 +40,7 @@ export default function DatasetPage() {
   const offset = Number(f.offset);
   return (
     <>
-      <PageHeader back={{ href: "/datasets", label: "Datasets" }} title={<>{d?.name ?? "Dataset"}{d?.is_synthetic && <SyntheticBadge />}{d?.archived && <Badge>Archived</Badge>}</>} subtitle={d?.description}
+      <PageHeader back={{ href: "/datasets", label: "Datasets" }} title={<>{d?.name ?? "Dataset"}{!project.is_demo && d?.is_synthetic && <SyntheticBadge />}{d?.archived && <Badge>Archived</Badge>}</>} subtitle={d?.description}
         actions={d && <>
           <Select aria-label="Version" className="!w-auto" disabled={draft !== null} value={f.version || d.current_version_id} onChange={(e) => set({ version: e.target.value === d.current_version_id ? "" : e.target.value, offset: "0" })}>{d.versions.map((v) => <option key={v.id} value={v.id}>Version {v.number}{v.current ? " (current)" : ""}</option>)}</Select>
           {role !== "viewer" && <><Button variant="ghost" icon={Download} onClick={() => get("csv")}>CSV</Button><Button variant="ghost" icon={Download} onClick={() => get("jsonl")}>JSONL</Button></>}

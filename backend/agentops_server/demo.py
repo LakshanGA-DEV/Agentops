@@ -170,7 +170,17 @@ def create_demo_project(db: Session, workspace_id: str, user_id: str) -> Project
     return project
 
 
+populating: set[str] = set()  # projects being filled by this process
+
+
 def populate_demo(project_id: str, user_id: str = "") -> None:
+    try:
+        _populate(project_id, user_id)
+    finally:
+        populating.discard(project_id)
+
+
+def _populate(project_id: str, user_id: str) -> None:
     """Create agents and datasets, then execute benchmarks, a security scan and a few manual runs."""
     now = utcnow()
     with session_scope() as db:

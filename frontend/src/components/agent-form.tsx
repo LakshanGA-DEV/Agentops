@@ -57,7 +57,7 @@ export function AgentForm({ agent }: { agent?: AgentDetail }) {
   const [broken, setBroken] = useState<Record<string, string | null>>({});
   const [check, setCheck] = useState<Check | null>(null);
   const [trial, setTrial] = useState<DryRun | null>(null);
-  const [input, setInput] = useState("What is 17% of 640?");
+  const [input, setInput] = useState("Calculate 17 * 6.");
   const [error, setError] = useState<string | null>(null);
   useUnsavedWarning(dirty);
 

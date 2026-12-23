@@ -329,7 +329,7 @@ export function Table<T>({ columns, rows, rowKey, href, onSelect, selected, capt
 }) {
   if (!rows.length) return <>{empty ?? <Empty title="Nothing here yet" />}</>;
   return (
-    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={caption}>
+    <div className="relative overflow-x-auto" tabIndex={0} role="region" aria-label={caption}>
       <table className="w-full border-collapse text-left">
         <caption className="sr-only">{caption}</caption>
         <thead>
@@ -346,7 +346,7 @@ export function Table<T>({ columns, rows, rowKey, href, onSelect, selected, capt
               <tr key={key} aria-selected={selected === key || undefined}
                 className={cx("border-b border-line/70 transition-colors last:border-0", (href || onSelect) && "hover:bg-white/4", selected === key && "bg-crimson/12")}>
                 {columns.map((c, index) => (
-                  <td key={c.key} className={cx("table-cell align-middle", c.align === "right" && "num text-right", c.hide && HIDE[c.hide])}>
+                  <td key={c.key} className={cx("table-cell align-middle", c.align === "right" && "num text-right whitespace-nowrap", c.hide && HIDE[c.hide])}>
                     {index === 0 && href ? <Link href={href(row)} className="block rounded-sm hover:text-gold-hi">{c.cell(row)}</Link>
                       : index === 0 && onSelect ? <button type="button" onClick={() => onSelect(row)} className="block w-full rounded-sm text-left hover:text-gold-hi">{c.cell(row)}</button>
                       : c.cell(row)}
@@ -383,8 +383,18 @@ export function Dialog({ open, onClose, title, children, footer, side, wide }: {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
+    if (!open) return;
+    // The dialog leaves the page when it closes, so focus has to be handed back by hand.
+    const before = document.activeElement as HTMLElement | null;
+    return () => before?.focus?.();
+  }, [open]);
+  useEffect(() => {
     const dialog = ref.current;
-    if (open && dialog && !dialog.open) dialog.showModal();
+    if (open && dialog && !dialog.open) {
+      dialog.showModal();
+      // The browser picks the first button, which is Close. Someone who opens a form wants its first field.
+      dialog.querySelector<HTMLElement>("[data-dialog-body] :is(input, select, textarea):not([type=file], [disabled])")?.focus();
+    }
     if (!open && dialog?.open) dialog.close();
   }, [open]);
   if (!open) return null;
@@ -398,7 +408,7 @@ export function Dialog({ open, onClose, title, children, footer, side, wide }: {
           <h2 id={id} className="text-base font-semibold">{title}</h2>
           <IconButton label="Close" icon={X} onClick={onClose} />
         </header>
-        <div className="flex-1 overflow-y-auto px-5 py-5">{children}</div>
+        <div data-dialog-body className="flex-1 overflow-y-auto px-5 py-5">{children}</div>
         {footer && <footer className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3.5">{footer}</footer>}
       </div>
     </dialog>
@@ -490,12 +500,15 @@ export function Meter({ value, tone = "gold", label }: { value: number | null; t
 const TOKEN = /("(?:[^"\\]|\\.)*"(?=\s*:))|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(#[^\n]*)|\b(true|false|null|None|True|False|import|from|with|as|def|return|if|for|in|raise|class|except|try|pass|export|const|await)\b|(-?\b\d+(?:\.\d+)?\b)/g;
 const PAINT = ["", "text-[#7accff]", "text-[#9be7b8]", "text-mute italic", "text-[#ff94a4]", "text-gold-hi"];
 
+// Prose such as a question or an answer stays plain: "in" and "with" are not keywords there.
+const LOOKS_LIKE_CODE = /^\s*[[{"]|^(from|import|def|class|export|const|pip|with) .*[=({.:]|^\w+=|\n(from|import|def|class|export|const|with) /;
+
 /** Small highlighter for JSON, Python and shell. It builds React nodes, so recorded text can never become markup. */
 export function Code({ text, title: heading, wrap = true, max = "24rem" }: { text: string; title?: string; wrap?: boolean; max?: string }) {
   const nodes: ReactNode[] = [];
   const shown = text.length > 60_000 ? text.slice(0, 60_000) + "\n…" : text;
   let last = 0;
-  for (const match of shown.matchAll(TOKEN)) {
+  for (const match of LOOKS_LIKE_CODE.test(shown) ? shown.matchAll(TOKEN) : []) {
     const group = match.slice(1).findIndex((g) => g !== undefined) + 1;
     if (match.index > last) nodes.push(shown.slice(last, match.index));
     nodes.push(<span key={match.index} className={PAINT[group]}>{match[0]}</span>);

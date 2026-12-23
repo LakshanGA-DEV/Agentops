@@ -99,12 +99,13 @@ function ProjectSwitcher() {
           </div>
         </div>
       )}
-      <button type="button" aria-expanded={open} aria-label={`${user.name}, ${project.name}. Switch project or sign out`} onClick={() => setOpen(!open)}
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}
         className="flex w-full items-center gap-3 rounded-lg border border-line bg-raised px-3 py-2.5 text-left hover:border-line-strong">
         <span className="grid size-9 shrink-0 place-items-center rounded-full border border-rose/60 bg-rose/10 text-rose"><UserRound className="size-[18px]" aria-hidden /></span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium">{user.name}</span>
           <span className="block truncate text-xs text-mute">{project.name}</span>
+          <span className="sr-only">Switch project or sign out</span>
         </span>
         <ChevronsUpDown className="size-4 text-mute" aria-hidden />
       </button>

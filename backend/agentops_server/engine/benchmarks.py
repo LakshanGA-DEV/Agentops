@@ -18,6 +18,7 @@ from ..adapters.synthetic import rng_for
 from ..db import session_scope, utcnow
 from ..errors import bad_request, not_found
 from ..jobs import emit, notify
+from ..lab.metrics import rate_interval
 from ..models import (
     Agent,
     AgentVersion,
@@ -292,6 +293,7 @@ def summarise(runs: list[Run], seed: int = 0) -> dict[str, Any]:
     tool_calls = sum(r.tool_calls for r in ended)
     calls = sum(r.model_calls + r.tool_calls for r in ended)
     k_max = max((len(o) for o in outcomes), default=0)
+    interval = rate_interval(rates, len(by_trial), seed)  # not a point when every task passes
     all_priced = bool(ended) and all(r.meta.get("cost_complete") for r in ended)
     return {
         "runs": len(runs),
@@ -313,7 +315,7 @@ def summarise(runs: list[Run], seed: int = 0) -> dict[str, Any]:
             "tool_success_rate": 1 - sum(r.tool_errors for r in ended) / tool_calls if tool_calls else None,
         },
         "derived": {
-            "success_interval": stats.cluster_bootstrap(rates, seed=seed),
+            "success_interval": (interval["low"], interval["high"]) if interval["low"] is not None else None,
             "pass_hat_k": {str(k): stats.pass_hat_k(outcomes, k) for k in range(1, min(k_max, 8) + 1)},
             "output_consistency": stats.output_consistency(
                 [[r.output for r in g if r.status == "completed"] for g in by_case.values()]

@@ -29,6 +29,7 @@ from ..models import (
     ModelProfile,
     ModelResponse,
     ProviderCredential,
+    User,
 )
 from ..redaction import redact_text
 from ..reports import csv_safe, markdown_model_report
@@ -568,6 +569,7 @@ def evaluation_detail(evaluation_id: str, ctx: ProjectContext = Depends(project_
     profile = ctx.db.get(ModelProfile, e.profile_id)
     version = ctx.db.get(DatasetVersion, e.dataset_version_id)
     dataset = ctx.db.get(Dataset, version.dataset_id) if version else None
+    approver = ctx.db.get(User, (e.estimate or {}).get("authorized_by") or "")
     if e.status == "running":
         harness.refresh_summary(ctx.db, e)  # partial figures while it runs; not stored
         ctx.db.expunge(e)
@@ -575,6 +577,7 @@ def evaluation_detail(evaluation_id: str, ctx: ProjectContext = Depends(project_
         e,
         model_name=profile.name if profile else None,
         dataset={"id": dataset.id, "name": dataset.name, "governance": dataset.governance} if dataset else None,
+        authorized_by=approver.name if approver else None,
         not_reproducible=[
             "The provider may change a hosted model or its serving settings without notice.",
             "A seed is a request, not a guarantee. Some providers ignore it.",

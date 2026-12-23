@@ -215,7 +215,7 @@ export default function TracePage() {
   return (
     <>
       <PageHeader back={{ href: "/traces", label: "Traces" }} title={<>Run #{r?.number ?? "…"}{r && <Status value={r.status} />}{r && r.outcome !== "unscored" && <Status value={r.outcome} />}</>}
-        subtitle={r && <><Link href={`/agents/${r.agent_id}`} className="text-gold-hi underline-offset-4 hover:underline">{r.agent_name}</Link>{r.agent_version && `, version ${r.agent_version}`}, {dateTime(r.started_at)}{r.benchmark_id && <>, from <Link href={`/benchmarks/${r.benchmark_id}`} className="text-gold-hi underline-offset-4 hover:underline">{r.benchmark_name}</Link></>}</>}
+        subtitle={r && <><Link href={`/agents/${r.agent_id}`} className="text-gold-hi underline underline-offset-4">{r.agent_name}</Link>{r.agent_version && `, version ${r.agent_version}`}, {dateTime(r.started_at)}{r.benchmark_id && <>, from <Link href={`/benchmarks/${r.benchmark_id}`} className="text-gold-hi underline-offset-4 hover:underline">{r.benchmark_name}</Link></>}</>}
         actions={r && <>
           {live && can(...BUILD) && <Button icon={Square} busy={busy} onClick={() => call("/cancel", "Cancelled")}>Cancel run</Button>}
           {can(...BUILD) && <Button variant="ghost" icon={r.pinned ? PinOff : Pin} busy={busy} onClick={() => call("/pin", r.pinned ? "Unpinned" : "Pinned: kept past the retention period")}>{r.pinned ? "Unpin" : "Pin"}</Button>}

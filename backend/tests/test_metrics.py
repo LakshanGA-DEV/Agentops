@@ -137,13 +137,15 @@ def test_cost_with_cached_tokens():
 
 def test_interval_choice():
     single = m.rate_interval([1.0] * 8 + [0.0] * 2, 1)
-    assert single["method"] == "Wilson"
+    assert single["method"] == "Wilson over tasks"
     assert (single["low"], single["high"]) == pytest.approx((0.49016, 0.94332), abs=1e-4)
-    repeated = m.rate_interval([1.0, 0.5, 0.0, 1.0, 1.0, 0.5], 2)
+    repeated = m.rate_interval([1.0, 0.5, 0.0, 1.0, 1.0, 0.5] * 2, 2)
     assert repeated["method"] == "bootstrap over tasks" and repeated["low"] < 4 / 6 < repeated["high"]
     perfect = m.rate_interval([1.0] * 10, 5)  # ten tasks, not fifty observations
-    assert perfect["method"] == "Wilson" and perfect["low"] == pytest.approx(0.7225, abs=1e-3)
-    assert m.rate_interval([0.5, 0.5], 2)["low"] is None
+    assert perfect["method"] == "Wilson over tasks" and perfect["low"] == pytest.approx(0.7225, abs=1e-3)
+    # Resampling three tasks would claim 67% to 100% here. Too few tasks get the wide interval that they deserve.
+    few = m.rate_interval([2 / 3, 2 / 3, 1.0], 3)
+    assert few["method"] == "Wilson over tasks" and few["low"] < 0.3 and few["high"] < 1.0
     assert m.rate_interval([], 1)["method"] == "none"
 
 

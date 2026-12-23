@@ -22,7 +22,7 @@ function Drift({ rows }: { rows: LabDrift[] }) {
     <div className="space-y-4">
       {repeated.map((d) => (
         <Panel key={d.protocol_hash} title={`${d.dataset} v${d.dataset_version}`} note="The same questions and settings at different times">
-          <IntervalPlot rows={d.points.map((x) => ({ label: `${dateTime(x.at)}${x.identity.label ? `, ${x.identity.label}` : ""}`, value: x.rate, interval: pair(x.interval) }))} />
+          <IntervalPlot rows={d.points.map((x) => ({ label: `${dateTime(x.at)}${x.identity.label && new Set(d.points.map((o) => o.identity.label)).size > 1 ? `, ${x.identity.label}` : ""}`, value: x.rate, interval: pair(x.interval) }))} />
           <ul className="mt-5 space-y-3">{d.changes.map((c, i) => <li key={i} className="rounded-md border border-line p-3 text-sm"><span className="flex flex-wrap items-center gap-2"><Badge tone={c.distinguishable ? "ember" : "slate"}>{title(c.kind)}</Badge><span className="num font-medium">{points(c.difference)}</span><span className="text-[13px] text-mute">95% interval {points(c.low)} to {points(c.high)}, adjusted p {c.p_adjusted.toFixed(3)}</span></span><p className="mt-1.5 text-[13px] text-soft">{c.explanation}</p></li>)}</ul>
         </Panel>
       ))}
@@ -33,7 +33,7 @@ function Drift({ rows }: { rows: LabDrift[] }) {
 
 export default function ModelPage() {
   const { id } = useParams<{ id: string }>();
-  const { p, can } = useSession();
+  const { p, project, can } = useSession();
   const router = useRouter();
   const toast = useToast();
   const { busy, run } = useAction();
@@ -44,7 +44,7 @@ export default function ModelPage() {
   const test = () => run(async () => { const r = await api.post<LabModel>(p(`/lab/models/${id}/test`)); toast(r.status_detail || "Tested", r.status === "connected" ? "mint" : "crimson"); await model.reload(); }, (e) => toast(e, "crimson"));
   return (
     <>
-      <PageHeader back={{ href: "/lab/models", label: "Model registry" }} title={<>{m?.name ?? "Model"}{m?.adapter.synthetic && <SyntheticBadge />}</>} subtitle={m && <code>{m.provider} / {m.model}</code>} actions={m && can(...BUILD) && <><Button icon={PlugZap} busy={busy} onClick={test}>Test connection</Button><ButtonLink icon={Pencil} href={`/lab/models/${id}/edit`}>Edit</ButtonLink><ButtonLink variant="primary" icon={FlaskConical} href={`/lab/evaluations/new?model=${id}`}>Evaluate</ButtonLink></>} />
+      <PageHeader back={{ href: "/lab/models", label: "Model registry" }} title={<>{m?.name ?? "Model"}{!project.is_demo && m?.adapter.synthetic && <SyntheticBadge />}</>} subtitle={m && <code>{m.provider} / {m.model}</code>} actions={m && can(...BUILD) && <><Button icon={PlugZap} busy={busy} onClick={test}>Test connection</Button><ButtonLink icon={Pencil} href={`/lab/models/${id}/edit`}>Edit</ButtonLink><ButtonLink variant="primary" icon={FlaskConical} href={`/lab/evaluations/new?model=${id}`}>Evaluate</ButtonLink></>} />
       <Async resource={model}>
         {(d) => (
           <div className="space-y-4">
@@ -56,7 +56,7 @@ export default function ModelPage() {
             <Tabs label="Model sections" value={f.tab} onChange={(tab) => set({ tab })} items={[{ id: "coverage", label: "Coverage" }, { id: "drift", label: "Changes over time" }, { id: "history", label: "Evaluations", count: d.history.length }, ...(can(...LEAD) ? [{ id: "manage", label: "Manage" }] : [])]} />
             {f.tab === "coverage" && <>
               <Notice title="Scope of what is known">{d.coverage.scope}</Notice>
-              <Panel flush><Table caption="Capability coverage" rows={Object.entries(d.coverage.cells)} rowKey={([k]) => k} columns={[{ key: "c", header: "Capability", cell: ([k]) => <span className="font-medium">{title(k)}</span> }, { key: "s", header: "State", cell: ([, v]) => <span><Status value={v.status} />{v.reason && <span className="mt-1 block text-[13px] text-mute">{v.reason}</span>}</span> }, { key: "r", header: "Results", cell: ([, v]) => <ul className="space-y-1 text-[13px]">{v.results.map((r) => <li key={r.evaluation_id}><a className="hover:text-gold-hi" href={`/lab/evaluations/${r.evaluation_id}`}>{r.dataset}: <span className="num font-medium">{percent(r.rate)}</span> <span className="text-mute">({span(r.interval)}, {r.tasks} tasks)</span></a></li>)}</ul> }, { key: "n", header: "Not measured", hide: "md", cell: ([, v]) => <span className="block max-w-xs text-[13px] text-mute">{v.not_measured}</span> }]} /></Panel>
+              <Panel flush><Table caption="Capability coverage" rows={Object.entries(d.coverage.cells)} rowKey={([k]) => k} columns={[{ key: "c", header: "Capability", cell: ([k]) => <span className="font-medium">{title(k)}</span> }, { key: "s", header: "State", cell: ([, v]) => <span><Status value={v.status} />{v.reason && <span className="mt-1 block text-[13px] text-mute">{v.reason}</span>}</span> }, { key: "r", header: "Results", cell: ([, v]) => <ul className="text-[13px] leading-6">{v.results.map((r) => <li key={r.evaluation_id}><a className="hover:text-gold-hi" href={`/lab/evaluations/${r.evaluation_id}`}>{r.dataset}: <span className="num font-medium">{percent(r.rate)}</span> <span className="text-mute">({span(r.interval)}, {r.tasks} tasks)</span></a></li>)}</ul> }, { key: "n", header: "Not measured", hide: "md", cell: ([, v]) => <span className="block max-w-xs text-[13px] text-mute">{v.not_measured}</span> }]} /></Panel>
               {(d.coverage.unavailable_metrics.length > 0 || d.coverage.unsupported_modalities.length > 0) && <Panel title="Cannot be measured for this model"><ul className="list-disc space-y-1 pl-5 text-sm text-soft">{d.coverage.unavailable_metrics.map((x) => <li key={x}>{x}</li>)}{d.coverage.unsupported_modalities.length > 0 && <li>No input of this kind: {d.coverage.unsupported_modalities.join(", ")}</li>}</ul></Panel>}
             </>}
             {f.tab === "drift" && <Drift rows={d.drift} />}

@@ -21,7 +21,7 @@ const COLUMNS: Column<RunRow>[] = [
   { key: "agent", header: "Agent", cell: (r) => <span className="whitespace-nowrap text-soft">{r.agent_name}</span> },
   { key: "status", header: "Result", cell: (r) => <Status value={r.status === "completed" ? (r.outcome === "unscored" ? "completed" : r.outcome) : r.status} /> },
   { key: "failure", header: "Failure", hide: "lg", cell: (r) => <span className="text-soft">{r.primary_failure ? title(r.primary_failure) : ""}</span> },
-  { key: "model", header: "Model", hide: "md", cell: (r) => <span className="text-soft">{r.model || "n/a"}</span> },
+  { key: "model", header: "Model", hide: "md", cell: (r) => <span className="whitespace-nowrap text-soft">{r.model || "n/a"}</span> },
   { key: "time", header: "Time", align: "right", cell: (r) => duration(r.duration_ms) },
   { key: "tokens", header: "Tokens", align: "right", hide: "lg", cell: (r) => (r.input_tokens === null ? "n/a" : integer(r.input_tokens + (r.output_tokens ?? 0))) },
   { key: "cost", header: "Est. cost", align: "right", hide: "lg", cell: (r) => money(r.cost_usd) },

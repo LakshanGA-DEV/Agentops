@@ -93,3 +93,11 @@ export const title = (key: string) => {
   const text = key.replaceAll("_", " ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
+
+/** "Chrome on Linux" instead of the browser's long self-description. */
+export function browserName(agent: string): string {
+  const find = (names: [string, string][]) => names.find(([mark]) => agent.includes(mark))?.[1];
+  const browser = find([["Edg/", "Edge"], ["OPR/", "Opera"], ["Firefox/", "Firefox"], ["Chrome/", "Chrome"], ["Safari/", "Safari"]]);
+  const system = find([["Android", "Android"], ["iPhone", "iPhone"], ["iPad", "iPad"], ["Windows", "Windows"], ["Mac OS X", "macOS"], ["Linux", "Linux"]]);
+  return browser ? `${browser}${system ? ` on ${system}` : ""}` : agent.slice(0, 60) || "Unknown";
+}

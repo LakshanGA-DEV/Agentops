@@ -355,7 +355,7 @@ export interface LabGovernance {
   acceptance?: { version: number; criteria: { metric: string; threshold: number; rationale: string }[]; minimum_tasks: number; max_failure_rate: number };
 }
 export interface LabEvaluation extends Omit<LabEvaluationRow, "rate" | "interval" | "counts" | "verdict" | "latency_median_ms" | "latency_p95_ms"> {
-  summary: LabSummary; estimate: LabEstimate & { authorized_by: string }; dataset: { id: string; name: string; governance: LabGovernance } | null;
+  summary: LabSummary; estimate: LabEstimate; authorized_by: string | null; dataset: { id: string; name: string; governance: LabGovernance } | null;
   not_reproducible: string[]; started_at: string | null; input_tokens: number; output_tokens: number;
 }
 export interface LabEstimate {

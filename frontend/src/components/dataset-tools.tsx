@@ -38,7 +38,8 @@ export function ImportDialog({ datasetId, onClose, onDone }: { datasetId?: strin
     if (chosen.size > MAX_BYTES) throw new Error("The file is larger than 8 MB. Split it into parts.");
     const content = await chosen.text();
     setFile({ name: chosen.name, content });
-    if (!name) setName(chosen.name.replace(/\.[^.]+$/, ""));
+    const stem = (n: string) => n.replace(/\.[^.]+$/, "");
+    if (!name || (file && name === stem(file.name))) setName(stem(chosen.name)); // a name that was typed is kept
     setChecked(await api.post<Checked>(p("/datasets/validate"), { filename: chosen.name, content }));
   }, setError);
   const save = () => run(async () => {
@@ -55,7 +56,7 @@ export function ImportDialog({ datasetId, onClose, onDone }: { datasetId?: strin
   return (
     <Dialog open wide onClose={onClose} title={datasetId ? "Import test cases" : "Import a dataset"} footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" busy={busy} disabled={!checked?.ok || (!datasetId && !name.trim())} onClick={save}>Import {checked?.ok ? `${checked.rows} cases` : ""}</Button></>}>
       <div className="space-y-4">
-        <Field label="File" hint="CSV with an input column, or JSON Lines. Other columns: key, expected, category, tags, criteria, variables.">{(f) => <input {...f} type="file" accept=".csv,.jsonl" onChange={(e) => void read(e.target.files?.[0])} className="field file:mr-3 file:rounded-sm file:border-0 file:bg-raised file:px-3 file:py-1 file:text-ink" />}</Field>
+        <Field label="File" hint="CSV with an input column, or JSON Lines. Other columns: key, expected, category, tags, criteria, variables.">{(f) => <input {...f} type="file" disabled={busy} accept=".csv,.jsonl" onChange={(e) => void read(e.target.files?.[0])} className="field file:mr-3 file:rounded-sm file:border-0 file:bg-raised file:px-3 file:py-1 file:text-ink" />}</Field>
         {!datasetId && file && <Field label="Name" required>{(f) => <Input {...f} maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />}</Field>}
         {datasetId && <Checkbox checked={append} onChange={setAppend}>Add to the current cases instead of replacing them</Checkbox>}
         {error && <Notice tone="crimson">{error}</Notice>}

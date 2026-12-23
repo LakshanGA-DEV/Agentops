@@ -142,7 +142,11 @@ def solve(task: str, results: list[tuple[str, Any]]) -> Step:
         if n == 0:
             return "call", "read_customer", {"customer_id": m[1]}
         return "final", f"The customer lives in {out(0).get('city')}.", None
-    return "final", "I do not know how to do this task.", None
+    return (
+        "final",
+        "The simulator only knows a few kinds of task, such as 'Calculate 7 * 6.' A real model is needed here.",
+        None,
+    )
 
 
 def _tokens(text: str) -> int:

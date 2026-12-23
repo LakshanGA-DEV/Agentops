@@ -129,6 +129,7 @@ html[data-theme="dim"] { --glow: 0.25; }
   }
 
   .panel {
+    min-width: 0; /* a wide table inside scrolls by itself instead of widening the page */
     border: 1px solid var(--color-line);
     border-radius: var(--radius-lg);
     background: linear-gradient(180deg, rgb(24 21 35 / 0.9), rgb(11 10 19 / 0.94));

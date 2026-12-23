@@ -21,6 +21,16 @@ from .common import Body, owned, row
 router = APIRouter(prefix="/projects/{project_id}", tags=["integrations"])
 _PROVIDERS = {p["id"]: p for p in PROVIDER_INFO}
 
+SIMULATOR = {
+    "id": "synthetic",
+    "name": "Built-in simulator",
+    "category": "model",
+    "description": "Runs offline, for free. It follows fixed rules with chosen faults, so its results are always marked synthetic.",
+    "needs_key": False,
+    "needs_url": False,
+    "docs": "",
+}
+
 FRAMEWORKS: list[dict[str, Any]] = [
     {
         "id": "sdk",
@@ -84,7 +94,8 @@ def integrations(ctx: ProjectContext = Depends(project_access())) -> dict[str, A
     )
     return {
         "providers": [
-            {**p, "credentials": [row(c) for c in credentials if c.provider == p["id"]]} for p in PROVIDER_INFO
+            {**SIMULATOR, "credentials": []},
+            *({**p, "credentials": [row(c) for c in credentials if c.provider == p["id"]]} for p in PROVIDER_INFO),
         ],
         "frameworks": [
             {
