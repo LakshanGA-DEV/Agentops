@@ -128,6 +128,7 @@ def invite(
 ) -> dict[str, Any]:
     if body.role == "owner" and member.role != "owner":
         raise forbidden("Only an owner can invite another owner")
+    _within_reach(member, body.project_ids)
     _check_projects(db, workspace_id, body.project_ids)
     email = body.email.lower()
     already = db.scalar(
@@ -171,11 +172,20 @@ def revoke(
     invitation = db.get(Invitation, invitation_id)
     if invitation is None or invitation.workspace_id != workspace_id:
         raise not_found("Invitation")
+    _within_reach(member, invitation.project_ids)
     if invitation.status == "pending":
         invitation.status = "revoked"
         audit(db, workspace_id, user, "member.invitation_revoked", invitation.email)
     db.commit()
     return {"ok": True}
+
+
+def _within_reach(actor: Membership, project_ids: list[str] | None) -> None:
+    """Someone limited to some projects may only hand out, or change, access to those projects."""
+    if actor.project_ids is None:
+        return
+    if project_ids is None or not set(project_ids) <= set(actor.project_ids):
+        raise forbidden("Your access is limited to some projects, so you cannot manage access beyond them")
 
 
 def _target(db: Session, workspace_id: str, membership_id: str) -> tuple[Membership, User]:
@@ -214,6 +224,13 @@ def change_member(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     target, person = _target(db, workspace_id, membership_id)
+    if target.role == "owner" and member.role != "owner":
+        raise forbidden("Only an owner can change another owner")
+    _within_reach(member, target.project_ids)
+    if body.all_projects:
+        _within_reach(member, None)
+    elif body.project_ids is not None:
+        _within_reach(member, body.project_ids)
     if (body.role and body.role != target.role) or (body.status and body.status != target.status):
         _protect_owner(db, member, target)
     if body.role == "owner" and member.role != "owner":
@@ -241,6 +258,7 @@ def remove_member(
     db: Session = Depends(get_db),
 ) -> dict[str, bool]:
     target, person = _target(db, workspace_id, membership_id)
+    _within_reach(member, target.project_ids)
     _protect_owner(db, member, target)
     db.delete(target)
     audit(db, workspace_id, user, "member.removed", person.email)
@@ -259,6 +277,8 @@ def audit_history(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     query = select(AuditLog).where(AuditLog.workspace_id == workspace_id)
+    if member.project_ids is not None:
+        query = query.where(AuditLog.project_id.is_(None) | AuditLog.project_id.in_(member.project_ids))
     if action:
         query = query.where(AuditLog.action.startswith(action, autoescape=True))
     if q:

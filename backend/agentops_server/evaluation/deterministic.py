@@ -8,9 +8,9 @@ import math
 import re
 from typing import Any, Literal
 
-import jsonschema
 from pydantic import Field, field_validator
 
+from .. import schemas
 from ..redaction import REGEX_TIMEOUT, compile_custom
 from .base import EvalContext, EvalResult, Evaluator, StrictConfig, register
 
@@ -133,11 +133,8 @@ class JsonSchemaValid(Evaluator):
         @field_validator("json_schema")
         @classmethod
         def _valid(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
-            if value:
-                try:
-                    jsonschema.Draft202012Validator.check_schema(value)
-                except jsonschema.SchemaError as exc:
-                    raise ValueError(f"not a valid JSON Schema: {exc.message}") from exc
+            if value and (message := schemas.problem(value)):
+                raise ValueError(f"not a valid JSON Schema: {message}")
             return value
 
     config_model = Config
@@ -150,10 +147,13 @@ class JsonSchemaValid(Evaluator):
             value = as_json(ctx.output)
         except ValueError as exc:
             return EvalResult(0.0, f"Output is not valid JSON: {exc}", "Valid JSON matching the schema")
-        errors = [
-            f"{'.'.join(map(str, e.absolute_path)) or 'root'}: {e.message}"
-            for e in jsonschema.Draft202012Validator(schema).iter_errors(value)
-        ]
+        try:
+            errors = [
+                f"{'.'.join(map(str, e.absolute_path)) or 'root'}: {e.message}"
+                for e in schemas.validator(schema).iter_errors(value)
+            ]
+        except Exception as exc:  # a reference that does not resolve inside the schema
+            errors = [f"The schema cannot be used: {str(exc)[:200]}"]
         return EvalResult(
             float(not errors),
             errors[0][:300] if errors else "Output satisfies the schema",

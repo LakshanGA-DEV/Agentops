@@ -17,8 +17,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-import jsonschema
-
+from .. import schemas
 from ..config import get_settings
 from ..evaluation.code import run_code
 from .metrics import chrf
@@ -333,7 +332,10 @@ def _fields(answer: str, expected: Any, spec: dict[str, Any]) -> Score:
         return Score("invalid", 0, value, {"json_valid": True, "why": "The reply is not a JSON object"})
     detail: dict[str, Any] = {"json_valid": True, "extra_fields": sorted(set(value) - set(expected))}
     if spec.get("schema"):
-        errors = [e.message[:200] for e in jsonschema.Draft202012Validator(spec["schema"]).iter_errors(value)]
+        try:
+            errors = [e.message[:200] for e in schemas.validator(spec["schema"]).iter_errors(value)]
+        except Exception as exc:  # a reference that does not resolve inside the schema
+            errors = [f"The schema cannot be used: {str(exc)[:200]}"]
         detail["schema_valid"], detail["schema_errors"] = not errors, errors[:5]
     detail["completeness"] = sum(k in value for k in expected) / len(expected)
     matches = {k: k in value and _same(value[k], v) for k, v in expected.items()}

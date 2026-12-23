@@ -21,9 +21,12 @@ class ErrorInfo(Data):
     message: str = Field("", max_length=10_000)
 
 
+MAX_TOKENS = 1_000_000_000  # one span; anything larger is a mistake and would overflow a database integer
+
+
 class Usage(Data):
-    input_tokens: int | None = Field(None, ge=0)
-    output_tokens: int | None = Field(None, ge=0)
+    input_tokens: int | None = Field(None, ge=0, le=MAX_TOKENS)
+    output_tokens: int | None = Field(None, ge=0, le=MAX_TOKENS)
 
 
 class RunStart(Data):
@@ -94,7 +97,10 @@ class Event(BaseModel):
     def _aware(cls, value: datetime) -> datetime:
         if value.tzinfo is None:
             raise ValueError("needs a time zone")
-        return value.astimezone(UTC)
+        try:
+            return value.astimezone(UTC)
+        except OverflowError as exc:
+            raise ValueError("is outside the supported date range") from exc
 
 
 class Batch(BaseModel):

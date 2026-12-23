@@ -16,11 +16,23 @@ from sqlalchemy.orm import Session
 from .db import utcnow
 from .demo import add_agent_version
 from .engine.finalize import allocate_numbers, finalize_run
-from .events import DATA_MODELS, NEEDS_SPAN, Event, RunEnd, RunStart, SpanEnd, SpanNote, SpanStart, TraceStart
+from .events import (
+    DATA_MODELS,
+    MAX_TOKENS,
+    NEEDS_SPAN,
+    Event,
+    RunEnd,
+    RunStart,
+    SpanEnd,
+    SpanNote,
+    SpanStart,
+    TraceStart,
+)
 from .models import Agent, Project, Run, Span, SpanEvent, Trace
 from .pricing import current_prices, estimate_cost, find_price
 from .redaction import redact_text, sanitize_payload
 
+INT_MAX = 2**31 - 1
 ENDED = {"completed", "failed", "cancelled"}
 
 
@@ -148,8 +160,8 @@ class Store:
             run.tool_errors = sum(s.status == "error" for s in tools)
             run.retries = sum(s.attempt > 1 for s in spans)
             with_usage = [s for s in models if s.input_tokens is not None]
-            run.input_tokens = sum(s.input_tokens or 0 for s in with_usage) if with_usage else None
-            run.output_tokens = sum(s.output_tokens or 0 for s in with_usage) if with_usage else None
+            run.input_tokens = min(INT_MAX, sum(s.input_tokens or 0 for s in with_usage)) if with_usage else None
+            run.output_tokens = min(INT_MAX, sum(s.output_tokens or 0 for s in with_usage)) if with_usage else None
             run.usage_complete = bool(models) and len(with_usage) == len(models)
             costs = []
             for span in models:
@@ -306,7 +318,11 @@ def _maybe_json(value: Any) -> Any:
 
 
 def _integer(value: Any) -> int | None:
-    return int(value) if isinstance(value, (int, float)) and not isinstance(value, bool) and value >= 0 else None
+    return (
+        int(value)
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value <= MAX_TOKENS
+        else None
+    )
 
 
 def _time(nanoseconds: int) -> datetime:

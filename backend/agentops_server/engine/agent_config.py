@@ -6,9 +6,9 @@ import hashlib
 import json
 from typing import Any, Literal
 
-import jsonschema
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from .. import schemas
 from .sandbox import TOOLS
 
 Permission = Literal["allow", "ask", "deny"]
@@ -28,11 +28,8 @@ class ToolGrant(BaseModel):
 
 
 def check_schema(value: dict[str, Any] | None) -> dict[str, Any] | None:
-    if value:
-        try:
-            jsonschema.Draft202012Validator.check_schema(value)
-        except jsonschema.SchemaError as exc:
-            raise ValueError(f"not a valid JSON Schema: {exc.message}") from exc
+    if value and (message := schemas.problem(value)):
+        raise ValueError(f"not a valid JSON Schema: {message}")
     return value or None
 
 

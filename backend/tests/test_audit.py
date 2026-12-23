@@ -93,3 +93,89 @@ def test_an_oversized_streamed_body_is_refused_not_crashed(api, monkeypatch):
 
     reply = api.http.post("/api/v1/auth/login", content=chunks(), headers={"content-type": "application/json"})
     assert reply.status_code == 413
+
+
+def _membership(owner, client):
+    members = owner.get(f"/workspaces/{owner.workspace}/members")["members"]
+    return next(m["id"] for m in members if m["email"] == client.email)
+
+
+def test_an_admin_limited_to_some_projects_cannot_widen_access(api, join):
+    owner = api
+    hidden = owner.post("/projects", {"workspace_id": owner.workspace, "name": "Hidden"})["id"]
+    admin = join("admin", [owner.pid])
+    admin_id = _membership(owner, admin)
+    base = f"/workspaces/{owner.workspace}"
+    admin.patch(f"{base}/members/{admin_id}", {"all_projects": True}, status=403)
+    admin.patch(f"{base}/members/{admin_id}", {"project_ids": [owner.pid, hidden]}, status=403)
+    admin.post(f"{base}/invitations", {"email": "x@example.com", "role": "admin"}, status=403)
+    admin.post(f"{base}/invitations", {"email": "y@example.com", "role": "viewer", "project_ids": [hidden]}, status=403)
+    admin.post(f"{base}/invitations", {"email": "z@example.com", "role": "viewer", "project_ids": [owner.pid]})
+    admin.get(f"/projects/{hidden}", status=404)
+    assert all(e["project_id"] != hidden for e in admin.get(f"{base}/audit")["items"])
+
+
+def test_only_an_owner_can_change_which_projects_an_owner_sees(api, join):
+    admin = join("admin")
+    owner_id = _membership(api, api)
+    admin.patch(f"/workspaces/{api.workspace}/members/{owner_id}", {"project_ids": []}, status=403)
+
+
+@pytest.mark.parametrize(
+    "schema",
+    [
+        {"$ref": "http://127.0.0.1:9/secret"},
+        {"properties": {"a": {"$ref": "file:///etc/passwd"}}},
+        {"prefixItems": [{"$dynamicRef": "https://example.com/s.json"}]},
+    ],
+)
+def test_a_schema_cannot_make_the_server_fetch_anything(schema):
+    from agentops_server import schemas
+
+    assert "local" in schemas.problem(schema)
+
+
+def test_local_schema_references_still_work():
+    from agentops_server import schemas
+
+    schema = {"$defs": {"n": {"type": "integer"}}, "properties": {"a": {"$ref": "#/$defs/n"}}}
+    assert schemas.problem(schema) is None
+    assert not list(schemas.validator(schema).iter_errors({"a": 1}))
+    assert list(schemas.validator(schema).iter_errors({"a": "x"}))
+
+
+def test_hostile_input_is_refused_with_a_client_error_not_a_crash(api):
+    auth = {"authorization": "Bearer " + api.post(api.p("/api-keys"), {"name": "k", "scopes": ["ingest"]})["token"]}
+
+    def send(events):
+        body = {"schema_version": "1.0", "events": events}
+        return api.http.post("/api/v1/ingest/events", json=body, headers=auth)
+
+    event = {"run_id": "r1", "event_id": "e1", "timestamp": "2026-01-01T00:00:00Z", "span_id": "s1"}
+    reply = send([{**event, "type": "span.end", "data": {"usage": {"input_tokens": 2**70}}}])
+    assert reply.status_code == 200 and len(reply.json()["rejected"]) == 1
+    reply = send([{**event, "type": "span.start", "timestamp": "0001-01-01T00:00:00+05:00"}])
+    assert reply.status_code in (400, 422) or reply.json()["rejected"]
+
+    deep = "[" * 100_000 + "]" * 100_000
+    reply = api.http.post(
+        "/api/v1/otlp/v1/traces",
+        content='{"resourceSpans":' + deep + "}",
+        headers={**auth, "content-type": "application/json"},
+    )
+    assert reply.status_code == 400
+    for name, content in (("a.csv", "input\n" + "a" * 200_000), ("a.jsonl", '{"input":' + deep + "}")):
+        reply = api.http.post("/api/v1" + api.p("/datasets/validate"), json={"filename": name, "content": content})
+        assert reply.status_code < 500, name
+
+
+@pytest.mark.parametrize("value", ["=1+1", " =1+1", "\n@cmd", "\uff1dSUM(A1)", "  -2"])
+def test_csv_cells_that_look_like_formulas_are_quoted(value):
+    from agentops_server.reports import csv_safe
+
+    assert csv_safe(value) == "'" + value
+
+
+def test_dataset_tags_are_safe_in_csv_export(api):
+    dataset = api.post(api.p("/datasets"), {"name": "d", "cases": [{"input": "q", "tags": ["=HYPERLINK(1)"]}]})
+    assert "'=HYPERLINK(1)" in api.get(api.p(f"/datasets/{dataset['id']}/export?format=csv"))

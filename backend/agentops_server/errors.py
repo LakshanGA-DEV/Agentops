@@ -59,6 +59,11 @@ def install_handlers(app: FastAPI) -> None:
         message = f"{first['field']}: {first['message']}" if first["field"] else first["message"]
         return JSONResponse(_body("validation_error", message, details), 422)
 
+    @app.exception_handler(RecursionError)
+    async def _too_deep(_: Request, exc: RecursionError) -> JSONResponse:
+        log.warning("input nested too deeply")
+        return JSONResponse(_body("bad_request", "The data is nested too deeply"), 400)
+
     @app.exception_handler(Exception)
     async def _unexpected(_: Request, exc: Exception) -> JSONResponse:
         reference = uuid.uuid4().hex[:12]

@@ -8,9 +8,9 @@ import json
 import re
 from typing import Any
 
-import jsonschema
 from sqlalchemy.orm import Session
 
+from . import schemas
 from .engine.agent_config import digest
 from .engine.sandbox import KNOWLEDGE, World, safe_arithmetic
 from .errors import AppError
@@ -87,11 +87,8 @@ def validate_cases(raw: list[Any]) -> tuple[list[dict[str, Any]], list[dict[str,
 
 
 def _check_criteria(row: int, criteria: dict[str, Any], problem: Any) -> None:
-    if schema := criteria.get("json_schema"):
-        try:
-            jsonschema.Draft202012Validator.check_schema(schema)
-        except jsonschema.SchemaError as exc:
-            problem(row, "criteria.json_schema", exc.message[:200])
+    if (schema := criteria.get("json_schema")) and (message := schemas.problem(schema)):
+        problem(row, "criteria.json_schema", message)
     if pattern := criteria.get("regex"):
         try:
             compile_custom(str(pattern))
@@ -125,10 +122,16 @@ def parse_file(text: str, kind: str) -> tuple[list[Any], list[dict[str, Any]]]:
     if kind != "csv":
         raise AppError(400, "bad_request", "Use a .csv or .jsonl file")
     reader = csv.DictReader(io.StringIO(text))
+    try:
+        records = list(reader)
+    except csv.Error as exc:
+        return [], [
+            {"row": reader.line_num, "field": "", "message": f"Not a readable CSV file: {exc}", "level": "error"}
+        ]
     if not reader.fieldnames or "input" not in reader.fieldnames:
         return [], [{"row": 1, "field": "input", "message": "The header row needs an 'input' column", "level": "error"}]
     rows, problems = [], []
-    for number, record in enumerate(reader, 1):
+    for number, record in enumerate(records, 1):
         row: dict[str, Any] = {k: v for k, v in record.items() if k and v not in (None, "")}
         for name in ("criteria", "variables"):
             if name in row:

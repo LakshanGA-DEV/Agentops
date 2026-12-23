@@ -241,7 +241,7 @@ def export(
                     "input": csv_safe(case["input"]),
                     "expected": csv_safe(expected) if isinstance(expected, str) else json.dumps(expected),
                     "category": csv_safe(case["category"]),
-                    "tags": ";".join(case["tags"]),
+                    "tags": csv_safe(";".join(case["tags"])),
                     "criteria": json.dumps(case["criteria"]) if case["criteria"] else "",
                     "variables": json.dumps(case["variables"]) if case["variables"] else "",
                 }

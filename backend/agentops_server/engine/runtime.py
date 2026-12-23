@@ -12,6 +12,7 @@ import jsonschema
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .. import schemas
 from ..adapters import ModelRequest, ModelResponse, ProviderAdapter, ProviderError, ToolCall, get_adapter
 from ..adapters.base import http_json
 from ..adapters.synthetic import draw_fault, rng_for
@@ -587,7 +588,10 @@ def schema_problem(value: Any, schema: dict[str, Any], *, parse: bool = False) -
             value = json.loads(value)
         except (json.JSONDecodeError, TypeError):
             return "it is not valid JSON"
-    error = jsonschema.exceptions.best_match(jsonschema.Draft202012Validator(schema).iter_errors(value))
+    try:
+        error = jsonschema.exceptions.best_match(schemas.validator(schema).iter_errors(value))
+    except Exception as exc:  # a reference that does not resolve inside the schema
+        return f"the schema cannot be used: {exc}"[:300]
     if error is None:
         return ""
     path = ".".join(str(p) for p in error.absolute_path)
