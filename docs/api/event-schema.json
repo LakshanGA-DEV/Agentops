@@ -1,0 +1,410 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AgentOps event batch",
+  "version": "1.0",
+  "batch": {
+    "properties": {
+      "schema_version": {
+        "pattern": "^\\d+\\.\\d+$",
+        "title": "Schema Version",
+        "type": "string"
+      },
+      "sdk": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "title": "Sdk",
+        "type": "object"
+      },
+      "events": {
+        "items": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "maxItems": 1000,
+        "minItems": 1,
+        "title": "Events",
+        "type": "array"
+      }
+    },
+    "required": [
+      "schema_version",
+      "events"
+    ],
+    "title": "Batch",
+    "type": "object"
+  },
+  "event": {
+    "properties": {
+      "event_id": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9_.:\\-]+$",
+        "title": "Event Id",
+        "type": "string"
+      },
+      "type": {
+        "enum": [
+          "run.start",
+          "run.end",
+          "trace.start",
+          "span.start",
+          "span.end",
+          "span.event"
+        ],
+        "title": "Type",
+        "type": "string"
+      },
+      "timestamp": {
+        "format": "date-time",
+        "title": "Timestamp",
+        "type": "string"
+      },
+      "run_id": {
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9_.:\\-]+$",
+        "title": "Run Id",
+        "type": "string"
+      },
+      "trace_id": {
+        "anyOf": [
+          {
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_\\-]+$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Trace Id"
+      },
+      "span_id": {
+        "anyOf": [
+          {
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_\\-]+$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Span Id"
+      },
+      "parent_span_id": {
+        "anyOf": [
+          {
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_\\-]+$",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Parent Span Id"
+      },
+      "data": {
+        "additionalProperties": true,
+        "title": "Data",
+        "type": "object"
+      }
+    },
+    "required": [
+      "event_id",
+      "type",
+      "timestamp",
+      "run_id"
+    ],
+    "title": "Event",
+    "type": "object"
+  },
+  "data": {
+    "run.start": {
+      "properties": {
+        "agent": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Agent",
+          "type": "string"
+        },
+        "framework": {
+          "default": "custom",
+          "maxLength": 60,
+          "title": "Framework",
+          "type": "string"
+        },
+        "input": {
+          "default": null,
+          "title": "Input"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        }
+      },
+      "required": [
+        "agent"
+      ],
+      "title": "RunStart",
+      "type": "object"
+    },
+    "run.end": {
+      "$defs": {
+        "ErrorInfo": {
+          "properties": {
+            "type": {
+              "default": "error",
+              "maxLength": 60,
+              "title": "Type",
+              "type": "string"
+            },
+            "message": {
+              "default": "",
+              "maxLength": 10000,
+              "title": "Message",
+              "type": "string"
+            }
+          },
+          "title": "ErrorInfo",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "status": {
+          "default": "completed",
+          "enum": [
+            "completed",
+            "failed",
+            "cancelled"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "output": {
+          "default": null,
+          "title": "Output"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ErrorInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "RunEnd",
+      "type": "object"
+    },
+    "trace.start": {
+      "properties": {
+        "name": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "title": "TraceStart",
+      "type": "object"
+    },
+    "span.start": {
+      "properties": {
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "kind": {
+          "default": "custom",
+          "enum": [
+            "agent",
+            "model",
+            "tool",
+            "step",
+            "approval",
+            "custom"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "input": {
+          "default": null,
+          "title": "Input"
+        },
+        "provider": {
+          "default": "",
+          "maxLength": 40,
+          "title": "Provider",
+          "type": "string"
+        },
+        "model": {
+          "default": "",
+          "maxLength": 120,
+          "title": "Model",
+          "type": "string"
+        },
+        "attempt": {
+          "default": 1,
+          "maximum": 1000,
+          "minimum": 1,
+          "title": "Attempt",
+          "type": "integer"
+        },
+        "attributes": {
+          "additionalProperties": true,
+          "title": "Attributes",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "SpanStart",
+      "type": "object"
+    },
+    "span.end": {
+      "$defs": {
+        "ErrorInfo": {
+          "properties": {
+            "type": {
+              "default": "error",
+              "maxLength": 60,
+              "title": "Type",
+              "type": "string"
+            },
+            "message": {
+              "default": "",
+              "maxLength": 10000,
+              "title": "Message",
+              "type": "string"
+            }
+          },
+          "title": "ErrorInfo",
+          "type": "object"
+        },
+        "Usage": {
+          "properties": {
+            "input_tokens": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Input Tokens"
+            },
+            "output_tokens": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Output Tokens"
+            }
+          },
+          "title": "Usage",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "status": {
+          "default": "ok",
+          "enum": [
+            "ok",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "output": {
+          "default": null,
+          "title": "Output"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ErrorInfo"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "usage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Usage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "attributes": {
+          "additionalProperties": true,
+          "title": "Attributes",
+          "type": "object"
+        }
+      },
+      "title": "SpanEnd",
+      "type": "object"
+    },
+    "span.event": {
+      "properties": {
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "level": {
+          "default": "info",
+          "enum": [
+            "debug",
+            "info",
+            "warning",
+            "error"
+          ],
+          "title": "Level",
+          "type": "string"
+        },
+        "attributes": {
+          "additionalProperties": true,
+          "title": "Attributes",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "SpanNote",
+      "type": "object"
+    }
+  }
+}
