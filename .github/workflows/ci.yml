@@ -1,0 +1,119 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hygiene:
+    name: No programs, databases or secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 scripts/check_repository.py --history
+
+  backend:
+    name: Backend on ${{ matrix.database }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { database: SQLite, url: "" }
+          - { database: PostgreSQL, url: "postgresql+psycopg://postgres:ci-only@127.0.0.1:5432/postgres" }
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: ci-only # a throw-away database that lives for this job
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      AGENTOPS_TEST_DATABASE_URL: ${{ matrix.url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --frozen --all-extras --python 3.12
+        working-directory: backend
+      - run: uv pip install --python backend/.venv/bin/python -e ./sdk/python
+      - run: .venv/bin/ruff check . ../scripts ../sdk/python && .venv/bin/ruff format --check . ../scripts ../sdk/python && .venv/bin/mypy agentops_server
+        working-directory: backend
+      - run: .venv/bin/pytest -q
+        working-directory: backend
+      - name: The published API description is up to date
+        run: |
+          backend/.venv/bin/agentops-server schemas /tmp/schemas
+          diff -r /tmp/schemas docs/api
+      - name: Metrics agree with independent libraries
+        if: matrix.database == 'SQLite'
+        run: uv run --no-project --python backend/.venv/bin/python --with scikit-learn --with scipy --with statsmodels --with sacrebleu --with numpy --with-editable ./backend python scripts/verify_metrics.py
+
+  web:
+    name: Web app and browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --frozen --python 3.12
+        working-directory: backend
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run typecheck && npm run lint -- --max-warnings 0 && npm test
+        working-directory: frontend
+      - run: npm audit --omit=dev --audit-level=high
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npm run e2e
+        working-directory: frontend
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: browser-test-results
+          path: frontend/test-results
+          retention-days: 5
+
+  containers:
+    name: Docker Compose from a clean checkout
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Create throw-away secrets
+        run: printf 'AGENTOPS_SECRET_KEY=%s\nPOSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 24)" > .env
+      - run: docker compose up --build --wait --wait-timeout 300
+      - name: Sign up, create a project and read it back through the web app
+        run: |
+          api() { curl --fail-with-body -sS -b jar -c jar -H 'X-AgentOps-CSRF: 1' -H 'Content-Type: application/json' "$@"; }
+          at=http://127.0.0.1:3000
+          curl -fsS "$at/login" | grep -q AgentOps
+          api "$at/api/v1/auth/signup" -d '{"name":"CI","email":"ci@example.com","password":"a long password"}' > /dev/null
+          workspace=$(api "$at/api/v1/workspaces" -d '{"name":"CI"}' | jq -r .id)
+          project=$(api "$at/api/v1/projects/demo" -d "{\"workspace_id\":\"$workspace\"}" | jq -r .id)
+          for _ in $(seq 90); do [ "$(api "$at/api/v1/projects/$project/demo" | jq .ready)" = true ] && break; sleep 2; done
+          api "$at/api/v1/projects/$project/lab/overview" | jq -e '.statuses.completed == 29'
+          api "$at/api/v1/projects/$project/runs?limit=1" | jq -e '.total > 700'
+      - run: docker compose logs --no-color --tail 200
+        if: failure()

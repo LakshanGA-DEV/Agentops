@@ -1,0 +1,53 @@
+# Starts PostgreSQL, the API and the web app. Copy .env.example to .env and fill in the two secrets first.
+name: agentops
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: agentops
+      POSTGRES_DB: agentops
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentops"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      AGENTOPS_SECRET_KEY: ${AGENTOPS_SECRET_KEY:?Set AGENTOPS_SECRET_KEY in .env}
+      AGENTOPS_DATABASE_URL: postgresql://agentops:${POSTGRES_PASSWORD}@db:5432/agentops
+      # The compose set-up is served over plain HTTP on this computer. Behind HTTPS, set this to true.
+      AGENTOPS_COOKIE_SECURE: ${AGENTOPS_COOKIE_SECURE:-false}
+      AGENTOPS_ALLOW_SIGNUP: ${AGENTOPS_ALLOW_SIGNUP:-true}
+      AGENTOPS_ALLOW_PRIVATE_ENDPOINTS: ${AGENTOPS_ALLOW_PRIVATE_ENDPOINTS:-false}
+      AGENTOPS_ENABLE_CODE_EVALUATORS: ${AGENTOPS_ENABLE_CODE_EVALUATORS:-false}
+    volumes:
+      - data:/data
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        AGENTOPS_API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:${AGENTOPS_WEB_PORT:-3000}:3000" # this computer only
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db:
+  data:
