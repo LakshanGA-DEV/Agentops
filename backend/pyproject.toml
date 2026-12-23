@@ -30,6 +30,8 @@ dev = [
   "types-jsonschema",
   "opentelemetry-sdk>=1.30",
   "opentelemetry-exporter-otlp-proto-http>=1.30",
+  "langchain-core>=0.3", # the SDK's integration is tested here
+  "langgraph>=0.4",
 ]
 
 [project.scripts]
