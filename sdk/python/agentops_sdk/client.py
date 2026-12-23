@@ -39,9 +39,13 @@ _SECRET = re.compile(
 )
 _SECRET_KEY = re.compile(
     r"^(.*[_\-.])?(password|passwd|secret|api[_-]?key|authorization|access[_-]?token|refresh[_-]?token|private[_-]?key"
-    r"|client[_-]?secret|cookie|token)$",
+    r"|client[_-]?secret|cookie|token|pwd|secret[_-]?key|secret[_-]?access[_-]?key)$",
     re.IGNORECASE,
 )
+
+
+def _is_secret_key(key: str) -> bool:
+    return bool(_SECRET_KEY.match(re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", key)))
 
 
 def redact(value: Any, depth: int = 0) -> Any:
@@ -54,7 +58,7 @@ def redact(value: Any, depth: int = 0) -> Any:
         return value
     if isinstance(value, dict):
         return {
-            str(k): "[REDACTED]" if isinstance(k, str) and _SECRET_KEY.match(k) and v else redact(v, depth + 1)
+            str(k): "[REDACTED]" if isinstance(k, str) and _is_secret_key(k) and v else redact(v, depth + 1)
             for k, v in value.items()
         }
     if isinstance(value, (list, tuple, set, frozenset)):

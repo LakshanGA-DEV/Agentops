@@ -35,7 +35,7 @@ from .api import (
 from .config import get_settings
 from .db import get_db, session_scope, utcnow
 from .engine.runs import expire_approvals
-from .errors import AppError, install_handlers
+from .errors import install_handlers
 from .logging_setup import configure_logging
 from .models import Benchmark, ModelEvaluation, Project, Run, SecurityScan
 
@@ -56,17 +56,24 @@ class BodyLimit:
         if length.isdigit() and int(length) > self.limit:
             await self._refuse(send)
             return
+        # Read the body here, so an oversized one gets a clear 413 whatever sits further in.
+        # At most `limit` bytes plus one chunk are ever held.
+        held: list[Message] = []
         seen = 0
-
-        async def counted() -> Message:
-            nonlocal seen
+        while True:
             message = await receive()
+            held.append(message)
             seen += len(message.get("body", b""))
             if seen > self.limit:
-                raise AppError(413, "too_large", "The request is too large")
-            return message
+                await self._refuse(send)
+                return
+            if message["type"] != "http.request" or not message.get("more_body", False):
+                break
 
-        await self.app(scope, counted, send)
+        async def replay() -> Message:
+            return held.pop(0) if held else await receive()
+
+        await self.app(scope, replay, send)
 
     @staticmethod
     async def _refuse(send: Send) -> None:

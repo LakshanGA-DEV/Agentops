@@ -63,6 +63,8 @@ def _decompress(body: bytes, limit: int) -> bytes:
         raise bad_request("The gzip data is damaged") from exc
     if engine.unconsumed_tail:
         raise AppError(413, "too_large", "The uncompressed request is too large")
+    if not engine.eof or engine.unused_data:
+        raise bad_request("The gzip data is incomplete or has extra bytes")
     return data
 
 
@@ -102,8 +104,8 @@ def _hex_ids(body: bytes) -> str:
 @router.post("/otlp/v1/traces")
 def otlp(
     request: Request,
+    ctx: KeyContext = Depends(api_key_access("ingest")),  # listed first: no parsing for unknown callers
     message: ExportTraceServiceRequest = Depends(otlp_message),
-    ctx: KeyContext = Depends(api_key_access("ingest")),
 ) -> Response:
     """OpenTelemetry OTLP over HTTP, as protobuf or JSON."""
     result = ingest_otlp(ctx.db, ctx.project, message)

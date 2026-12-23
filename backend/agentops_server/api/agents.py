@@ -18,7 +18,7 @@ from ..demo import add_agent_version
 from ..engine.agent_config import AgentConfig
 from ..engine.benchmarks import merge_config
 from ..engine.runs import create_run, execute_run
-from ..engine.runtime import render_prompt, resolve_adapter, schema_problem
+from ..engine.runtime import project_prompt, render_prompt, resolve_adapter, schema_problem
 from ..engine.sandbox import TOOLS
 from ..errors import bad_request, conflict, forbidden, not_found
 from ..jobs import submit
@@ -27,7 +27,6 @@ from ..models import (
     AgentVersion,
     EvaluatorVersion,
     Failure,
-    PromptVersion,
     Run,
     SecurityResult,
     SecurityScan,
@@ -97,7 +96,7 @@ def check_config(db: Session, project_id: str, kind: str, config: AgentConfig) -
             problems.append(f"The synthetic provider has no model called '{config.model}'")
     except ProviderError as exc:
         problems.append(exc.message)
-    if config.prompt_version_id and db.get(PromptVersion, config.prompt_version_id) is None:
+    if config.prompt_version_id and project_prompt(db, project_id, config.prompt_version_id) is None:
         problems.append("The linked prompt version no longer exists")
     for tool in config.custom_tools:
         validate_url(tool.endpoint)
@@ -189,7 +188,7 @@ def validate_agent(body: AgentIn, ctx: ProjectContext = Depends(project_access("
         problems.append(f"An agent called '{body.name}' already exists")
     prompt = body.config.system_prompt
     if body.config.prompt_version_id:
-        version = ctx.db.get(PromptVersion, body.config.prompt_version_id)
+        version = project_prompt(ctx.db, ctx.pid, body.config.prompt_version_id)
         prompt = render_prompt(version.template, version.variables) if version else ""
     grants = {t.name: t.permission for t in body.config.tools}
     tools = [{"name": n, "permission": p, "risk": TOOLS[n].risk} for n, p in grants.items()]

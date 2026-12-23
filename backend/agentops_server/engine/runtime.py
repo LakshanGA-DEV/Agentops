@@ -16,7 +16,18 @@ from ..adapters import ModelRequest, ModelResponse, ProviderAdapter, ProviderErr
 from ..adapters.base import http_json
 from ..adapters.synthetic import draw_fault, rng_for
 from ..db import utcnow
-from ..models import Agent, AgentVersion, Approval, PriceVersion, Project, PromptVersion, ProviderCredential, Run, Span
+from ..models import (
+    Agent,
+    AgentVersion,
+    Approval,
+    PriceVersion,
+    Project,
+    Prompt,
+    PromptVersion,
+    ProviderCredential,
+    Run,
+    Span,
+)
 from ..pricing import current_prices, estimate_cost, find_price
 from ..redaction import redact_text, sanitize_payload
 from ..security import decrypt_secret, encrypt_secret
@@ -104,7 +115,7 @@ class Runtime:
     def _system_prompt(self) -> str:
         if not self.config.prompt_version_id:
             return self.config.system_prompt
-        version = self.db.get(PromptVersion, self.config.prompt_version_id)
+        version = project_prompt(self.db, self.run.project_id, self.config.prompt_version_id)
         if version is None:
             raise StopRunError("invalid_configuration", "The linked prompt version no longer exists")
         self.run.prompt_version_id = version.id
@@ -581,6 +592,13 @@ def schema_problem(value: Any, schema: dict[str, Any], *, parse: bool = False) -
         return ""
     path = ".".join(str(p) for p in error.absolute_path)
     return f"{path}: {error.message}"[:300] if path else error.message[:300]
+
+
+def project_prompt(db: Session, project_id: str, version_id: str) -> PromptVersion | None:
+    """A prompt version, only if it belongs to this project."""
+    version = db.get(PromptVersion, version_id)
+    prompt = db.get(Prompt, version.prompt_id) if version else None
+    return version if prompt and prompt.project_id == project_id else None
 
 
 def render_prompt(template: str, variables: dict[str, Any]) -> str:

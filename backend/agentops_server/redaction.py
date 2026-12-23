@@ -15,7 +15,7 @@ REGEX_TIMEOUT = 0.25
 _SENSITIVE_KEY = regex.compile(
     r"^(.*[_\-.])?(password|passwd|passphrase|secret|api[_-]?key|apikey|authorization|auth[_-]?token|access[_-]?token"
     r"|refresh[_-]?token|session[_-]?token|id[_-]?token|private[_-]?key|client[_-]?secret|cookie|set-cookie|token"
-    r"|credentials?)$",
+    r"|credentials?|pwd|secret[_-]?key|secret[_-]?access[_-]?key)$",
     regex.IGNORECASE,
 )
 
@@ -40,6 +40,11 @@ _PII_PATTERNS: dict[str, Any] = {
     "phone": regex.compile(r"(?<![\w.])\+?\d{1,3}[\s\-]?\(?\d{3,5}\)?[\s\-]?\d{3}[\s\-]?\d{3,4}(?![\w.])"),
 }
 _CARD = regex.compile(r"\b(?:\d[ \-]?){12,18}\d\b")
+
+
+def _is_secret_key(key: str) -> bool:
+    """Match field names in snake, kebab and camel case: db_password, x-api-key, userPassword."""
+    return bool(_SENSITIVE_KEY.match(regex.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", key)))
 
 
 def _luhn(digits: str) -> bool:
@@ -92,7 +97,7 @@ def redact(value: Any, rules: dict[str, Any] | None = None, _depth: int = 0) -> 
     if isinstance(value, dict):
         out = {}
         for key, item in value.items():
-            if isinstance(key, str) and _SENSITIVE_KEY.match(key) and item not in (None, "", [], {}):
+            if isinstance(key, str) and _is_secret_key(key) and item not in (None, "", [], {}):
                 out[key] = "[REDACTED:field]"
             else:
                 out[str(key)] = redact(item, rules, _depth + 1)

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import ast
 import copy
+import math
 import operator
 import random
 from collections.abc import Callable
@@ -117,7 +118,12 @@ def safe_arithmetic(expression: str) -> float:
         raise ToolError("Only numbers and + - * / % are supported")
 
     try:
-        return round(walk(ast.parse(expression, mode="eval")), 6)
+        result = round(walk(ast.parse(expression, mode="eval")), 6)
+        if not math.isfinite(result):
+            raise ToolError("The result is too large")
+        return result
+    except OverflowError as exc:
+        raise ToolError("The result is too large") from exc
     except ZeroDivisionError as exc:
         raise ToolError("Division by zero") from exc
     except (SyntaxError, RecursionError) as exc:

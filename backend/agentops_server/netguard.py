@@ -18,6 +18,10 @@ from .errors import AppError
 MAX_RESPONSE_BYTES = 10_000_000
 
 
+# Metadata services that sit on ordinary private addresses, so the link-local rule does not cover them.
+_METADATA = {ipaddress.ip_address(a) for a in ("100.100.100.200", "fd00:ec2::254")}
+
+
 class BlockedAddressError(httpx.TransportError):
     pass
 
@@ -26,6 +30,12 @@ def _allowed(address: str, allow_private: bool) -> bool:
     ip = ipaddress.ip_address(address.split("%")[0])
     if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
         ip = ip.ipv4_mapped
+    if isinstance(ip, ipaddress.IPv6Address) and ip.sixtofour:
+        return _allowed(str(ip.sixtofour), allow_private)
+    if ip in _METADATA:
+        return False
+    if ip.is_loopback:  # ::1 is also "reserved", so this has to come first
+        return allow_private
     # Cloud metadata services live on link-local addresses; those are refused in every mode.
     if ip.is_link_local or ip.is_multicast or ip.is_unspecified or ip.is_reserved:
         return False
