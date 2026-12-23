@@ -1,6 +1,6 @@
 # Development log
 
-All on 23 December 2026. The specifications and design came from the repository's owner. Claude, an AI assistant, wrote the code, tests and documents.
+All on 23 December 2026. The specifications and design came from the repository's owner.
 
 | Step | What happened |
 |---|---|

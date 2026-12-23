@@ -100,10 +100,6 @@ Every push also runs them on GitHub, on SQLite and PostgreSQL, and starts the Do
 
 The full list is in the [quality report](docs/reports/QUALITY_REPORT.md) and in [research limitations](docs/research/RESEARCH_LIMITATIONS.md).
 
-## How it was made
-
-I set the goal, wrote the specifications and chose the design. The code, tests and documents were written with heavy help from an AI assistant (Claude), working from my specifications. The commit history and [development log](docs/DEVELOPMENT_LOG.md) show how it went, including the mistakes that testing found.
-
 ## Licence
 
 [MIT](LICENSE)

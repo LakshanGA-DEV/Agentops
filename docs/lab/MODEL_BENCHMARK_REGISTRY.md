@@ -2,7 +2,7 @@
 
 ## Built in
 
-Written for this project with AI assistance, under this repository's licence, with fixed or computed answers. Marked synthetic everywhere.
+Written for this project, under this repository's licence, with fixed or computed answers. Marked synthetic everywhere.
 
 | Suite | Cases | Checks |
 |---|---|---|
