@@ -6,16 +6,17 @@
 |---|---|---|---|---|---|---|---|
 | Traces of agent steps | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | OpenTelemetry input | ? | Yes | ? | Yes | ? | Yes | Yes |
-| Self-hosting | Yes | Yes | ? | Yes | ? | Yes | Yes |
+| Self-hosting | Yes | Yes | Yes, paid | Yes | ? | Yes | Yes |
 | Datasets and experiments | ? | Yes | Yes | Yes | Yes | Yes | Yes |
 | Prompt versions | ? | Yes | Yes | Yes | ? | Yes | Yes |
 | Model judges | ? | Yes | Yes | Yes | Yes | Yes | Yes |
 | Repeated trials | ? | ? | Yes | ? | ? | ? | Yes |
 | Intervals and paired tests in the result | ? | ? | ? | ? | ? | ? | Yes |
 | Approval bound to a payload | ? | ? | ? | ? | ? | ? | Yes |
-| Built-in agent attack suite | ? | ? | ? | ? | ? | ? | Yes, 16 tests |
+| Human review of results | ? | Yes | Yes | Yes | Yes | ? | Yes |
+| Prompt injection | Detection in use | ? | ? | ? | ? | ? | 16 attack tests, no detection in use |
 | Works without a key or network | ? | ? | ? | ? | ? | ? | Yes |
-| Many framework integrations | Yes | Yes | Yes | Yes | ? | ? | No: LangChain and LangGraph only |
+| Many framework integrations | Yes | Yes | ? | Yes | ? | Yes, over 100 | No: LangChain and LangGraph only |
 | Hosted service | Yes | Yes | Yes | ? | Yes | ? | No |
 | Proven at large scale | ? | ? | ? | ? | ? | ? | No |
 
