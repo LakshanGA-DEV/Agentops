@@ -33,7 +33,7 @@ Each tool is allowed, needs a person, or is blocked. An approval belongs to one 
 
 ## Running code
 
-Two features run Python that people or models wrote: custom code evaluators and coding benchmarks. Both are **off** by default. When on, the code runs in a separate process with limits on time, memory and output. **This is not a full sandbox.** The process can read files that the server's user can read. Turn it on only inside a container without valuable data.
+Two features run Python that people or models wrote: custom code evaluators and coding benchmarks. Both are **off** by default. When on, the code runs in a separate process with limits on time, memory and output. **This is not a full sandbox.** The process can read files that the server's user can read. Its network is cut off only on Linux systems that allow it, so **not on a Mac**, where the memory limit may not apply either. Turn it on only inside a container without valuable data.
 
 ## Before you put it on the internet
 

@@ -29,14 +29,14 @@ Inter for text and JetBrains Mono for code, both served from the app. Figures us
 
 ## Space and shape
 
-A 4 px grid. Panels have 20 px inside and 16 px between them. Corners: 6 px for fields, 12 px for panels.
+A 4 px grid. Panels have 20 px inside and 16 px between them. Corners: 9 px for fields, 13 px for panels.
 
 ## Motion
 
 | Movement | Purpose |
 |---|---|
 | Planet turning, agents orbiting | Shows which agents exist, and which are running |
-| Page and dialog rising 160 to 240 ms | Shows what is new |
+| Page and dialog rising in about a quarter of a second | Shows what is new |
 | Pulsing dot | Something is running |
 | Bars filling | Draws the eye to a change |
 

@@ -51,4 +51,4 @@ The harness turns a dataset version, a model profile and settings into a *protoc
 ## Limits of this design
 
 - One process. Two servers on one database would not share rate limits or job queues. See ADR-003.
-- SQLite allows one writer at a time. Four parallel senders gave no more throughput than one, and a few requests waited up to 3.4 seconds. PostgreSQL is the better choice for steady traffic from several agents.
+- SQLite allows one writer at a time. In our measurement it was faster than PostgreSQL for one sender. With four senders its total did not grow, and the longest wait was 3.4 seconds against 0.9 seconds with PostgreSQL. Several busy agents at once are a reason to choose PostgreSQL.
