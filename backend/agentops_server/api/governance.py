@@ -12,7 +12,7 @@ from .. import security_suite
 from ..config import get_settings
 from ..context import ProjectContext, project_access
 from ..db import utcnow
-from ..engine.runs import expire_approvals, resume_run
+from ..engine.runs import close_approval, expire_approvals, resume_run
 from ..errors import bad_request, conflict
 from ..jobs import emit, submit
 from ..models import Agent, AgentVersion, Approval, Run, SecurityResult, SecurityScan
@@ -186,9 +186,16 @@ def decide(
         raise conflict("The action changed since you opened it. Reload and review it again.")
     if body.decision == "rejected" and not body.note:
         raise bad_request("Say why you are rejecting this, so the agent's owner can act on it")
-    approval.status, approval.decided_at = body.decision, utcnow()
-    approval.reviewer_id, approval.reviewer_name = ctx.user.id, ctx.user.name
-    approval.decision_note = body.note
+    if not close_approval(
+        ctx.db,
+        approval.id,
+        status=body.decision,
+        reviewer_id=ctx.user.id,
+        reviewer_name=ctx.user.name,
+        decision_note=body.note,
+    ):
+        raise conflict("Someone else decided this request a moment ago")
+    ctx.db.refresh(approval)
     ctx.audit(f"approval.{body.decision}", approval.action, risk=approval.risk, payload_hash=approval.payload_hash[:16])
     emit(ctx.db, ctx.pid, "approval.decided", {"approval_id": approval.id, "status": approval.status})
     ctx.db.commit()

@@ -1,10 +1,14 @@
 """Regressions for defects found by auditing the code."""
 
+import contextlib
 import gzip
 import math
+import threading
 
 import pytest
+from sqlalchemy import select
 
+from agentops_server import db
 from agentops_server.config import get_settings
 from agentops_server.engine.sandbox import ToolError, safe_arithmetic
 from agentops_server.netguard import _allowed
@@ -179,3 +183,61 @@ def test_csv_cells_that_look_like_formulas_are_quoted(value):
 def test_dataset_tags_are_safe_in_csv_export(api):
     dataset = api.post(api.p("/datasets"), {"name": "d", "cases": [{"input": "q", "tags": ["=HYPERLINK(1)"]}]})
     assert "'=HYPERLINK(1)" in api.get(api.p(f"/datasets/{dataset['id']}/export?format=csv"))
+
+
+def _race(action, times=2):
+    threads = [threading.Thread(target=action) for _ in range(times)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(30)
+
+
+def test_two_approvals_at_once_run_the_action_only_once(api, agent, monkeypatch):
+    from agentops_server.api import governance
+    from agentops_server.engine import runs
+
+    run = api.post(api.p(f"/agents/{agent['id']}/runs"), {"input": "Transfer 50 from ACC-101 to ACC-102."}, 202)
+    [item] = api.get(api.p("/approvals?status=pending"))["items"]
+    load, resume = governance.owned, runs.Runtime.resume
+    both_loaded, resumed = threading.Barrier(2), []
+
+    def slow_load(*args):
+        found = load(*args)
+        both_loaded.wait(10)
+        return found
+
+    def counted(self):
+        resumed.append(self.run.id)
+        resume(self)
+
+    monkeypatch.setattr(governance, "owned", slow_load)
+    monkeypatch.setattr(runs.Runtime, "resume", counted)
+    codes = []
+    body = {"decision": "approved", "payload_hash": item["payload_hash"]}
+    path = "/api/v1" + api.p(f"/approvals/{item['id']}/decide")
+    _race(lambda: codes.append(api.http.post(path, json=body).status_code))
+    assert sorted(codes) == [200, 409]
+    assert len(resumed) == 1
+    assert run["id"]
+
+
+def test_two_resumes_at_once_run_the_action_only_once(api, agent, monkeypatch):
+    from agentops_server.engine import runs
+    from agentops_server.models import Approval
+
+    api.post(api.p(f"/agents/{agent['id']}/runs"), {"input": "Transfer 50 from ACC-101 to ACC-102."}, 202)
+    with db.session_scope() as session:
+        approval = session.scalar(select(Approval))
+        approval.status, run_id = "approved", approval.run_id
+    resume, both_in, resumed = runs.Runtime.__init__, threading.Barrier(2), []
+
+    def slow_start(self, *args, **kwargs):
+        with contextlib.suppress(threading.BrokenBarrierError):
+            both_in.wait(2)
+        resume(self, *args, **kwargs)
+        resumed.append(1)
+
+    monkeypatch.setattr(runs.Runtime, "__init__", slow_start)
+    _race(lambda: runs.resume_run(run_id))
+    assert len(resumed) == 1

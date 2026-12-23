@@ -15,6 +15,7 @@ from .. import stats
 from ..context import ProjectContext, project_access
 from ..db import utcnow
 from ..engine.finalize import evaluate_run, record_failures, set_outcome
+from ..engine.runs import claim_run, close_approval
 from ..errors import bad_request, conflict
 from ..models import (
     Agent,
@@ -152,12 +153,14 @@ def run_detail(run_id: str, ctx: ProjectContext = Depends(project_access())) -> 
 @router.post("/runs/{run_id}/cancel")
 def cancel(run_id: str, ctx: ProjectContext = Depends(project_access("run.execute"))) -> dict[str, Any]:
     run = owned(ctx.db, Run, run_id, ctx.pid, "Run")
-    if run.status not in {"queued", "awaiting_approval"}:
+    if run.status not in {"queued", "awaiting_approval"} or not claim_run(
+        ctx.db, run.id, run.status, status="cancelled", ended_at=utcnow(), state=None
+    ):
         raise conflict("Only queued runs and runs waiting for approval can be cancelled")
-    run.status, run.ended_at, run.state = "cancelled", utcnow(), None
+    ctx.db.refresh(run)
     pending = select(Approval).where(Approval.run_id == run.id, Approval.status == "pending")
-    for approval in ctx.db.scalars(pending):
-        approval.status, approval.decided_at, approval.decision_note = "expired", utcnow(), "The run was cancelled"
+    for approval in ctx.db.scalars(pending).all():
+        close_approval(ctx.db, approval.id, status="expired", decision_note="The run was cancelled")
     ctx.audit("run.cancelled", f"#{run.number}")
     ctx.db.commit()
     return row(run, *SUMMARY_SKIP)
