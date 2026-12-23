@@ -12,7 +12,7 @@ pids=()
 stop() { trap - EXIT INT TERM; kill "${pids[@]}" 2>/dev/null || true; wait 2>/dev/null || true; }
 trap stop EXIT INT TERM
 "$server" serve --port 8000 & pids+=($!)
-(cd frontend && exec node node_modules/next/dist/bin/next dev -p 3000) & pids+=($!)
-echo "AgentOps: http://localhost:3000   API: http://localhost:8000/api/docs"
+(cd frontend && exec node node_modules/next/dist/bin/next dev -H 127.0.0.1 -p 3000) & pids+=($!)
+echo "AgentOps: http://127.0.0.1:3000   API: http://127.0.0.1:8000/api/docs"
 # Bash 3.2, which macOS ships, has no "wait -n". This notices when either one stops.
 while kill -0 "${pids[0]}" 2>/dev/null && kill -0 "${pids[1]}" 2>/dev/null; do sleep 1; done
