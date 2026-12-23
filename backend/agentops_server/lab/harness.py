@@ -287,13 +287,13 @@ def create(
 # ---------------------------------------------------------------- running
 
 
-def pump(project_id: str) -> None:
-    """Start queued evaluations while the project is below its limit of evaluations running at once."""
+def _claim(project_id: str) -> str | None:
+    """Mark the next queued evaluation as running, unless the project is at its limit. Returns its id."""
     while True:
         with session_scope() as db:
             project = db.get(Project, project_id)
             if project is None:
-                return
+                return None
             limit = int((project.settings or {}).get("execution", {}).get("max_concurrent_evaluations", 2))
             running = db.scalar(
                 select(func.count())
@@ -307,19 +307,29 @@ def pump(project_id: str) -> None:
                 .limit(1)
             )
             if following is None or (running or 0) >= limit:
-                return
+                return None
             claimed = db.execute(
                 update(ModelEvaluation)
                 .where(ModelEvaluation.id == following.id, ModelEvaluation.status == "queued")
                 .values(status="running", started_at=following.started_at or utcnow(), error="")
             )
-            if claimed.rowcount != 1:  # type: ignore[attr-defined]
-                continue
-            evaluation_id = following.id
+            if claimed.rowcount == 1:  # type: ignore[attr-defined]
+                return following.id
+
+
+def pump(project_id: str) -> None:
+    """Start queued evaluations in the background while the project is below its limit."""
+    while evaluation_id := _claim(project_id):
         jobs.submit(run_evaluation, evaluation_id)
 
 
-def run_evaluation(evaluation_id: str) -> None:
+def drain(project_id: str) -> None:
+    """Run every queued evaluation in this thread. For commands that end when their work is done."""
+    while evaluation_id := _claim(project_id):
+        run_evaluation(evaluation_id, chain=False)
+
+
+def run_evaluation(evaluation_id: str, chain: bool = True) -> None:
     project_id = ""
     try:
         with session_scope() as db:
@@ -332,7 +342,7 @@ def run_evaluation(evaluation_id: str) -> None:
         log.exception("model evaluation failed", extra={"evaluation_id": evaluation_id})
         _finish(evaluation_id, "failed", f"{type(exc).__name__}: {exc}"[:500])
     finally:
-        if project_id:
+        if project_id and chain:
             pump(project_id)
 
 

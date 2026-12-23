@@ -12,6 +12,7 @@ import { cx } from "./ui";
 
 /** Series colours, in a fixed order. Each series also has its own legend label, so colour is never the only cue. */
 export const SERIES = ["#f7b52c", "#ff5c9d", "#38b0ff", "#b06bff", "#2fe08a", "#ff8a2b", "#8f8ba6"];
+// Lines are not animated: the animation restarts on every refresh, and a page that polls would never show them.
 const AXIS = { stroke: "#3a3649", tick: { fill: "#a7a4b8", fontSize: 12 }, tickLine: false, axisLine: false } as const;
 
 export function Legend({ items }: { items: { label: string; color: string; dashed?: boolean }[] }) {
@@ -93,7 +94,7 @@ export function TokensAndCost({ data, height = 280 }: { data: Daily[]; height?: 
         <YAxis yAxisId="b" orientation="right" {...AXIS} tick={{ fill: "#7accff", fontSize: 12 }} tickFormatter={(v: number) => money(v)} width={62} />
         <Tooltip cursor={{ stroke: "#56516b" }} content={(props) => <Tip {...props} format={(n, v) => (n === "Tokens" ? compact(v) : money(v))} />} />
         <Area yAxisId="a" type="monotone" dataKey="tokens" name="Tokens" stroke="#f7b52c" strokeWidth={2} fill="url(#fill-tokens)" isAnimationActive={animate} animationDuration={600} />
-        <Line yAxisId="b" type="monotone" dataKey="cost_usd" name="Estimated cost" stroke="#38b0ff" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={animate} animationDuration={600} />
+        <Line yAxisId="b" type="monotone" dataKey="cost_usd" name="Estimated cost" stroke="#38b0ff" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
       </ComposedChart>
     </Frame>
   );
@@ -101,7 +102,6 @@ export function TokensAndCost({ data, height = 280 }: { data: Daily[]; height?: 
 
 /** Success rate over time for one or more series. Days without scored runs leave a gap instead of a zero. */
 export function RateLines({ series, height = 220 }: { series: { name: string; data: Daily[] }[]; height?: number }) {
-  const animate = !useReducedMotion();
   const rows = (series[0]?.data ?? []).map((d, i) => ({ day: dayLabel(d.date), ...Object.fromEntries(series.map((s) => [s.name, s.data[i]?.success_rate ?? null])) }));
   return (
     <Frame label="Success rate per day" height={height} table={{ head: ["Day", ...series.map((s) => s.name)], rows: rows.map((r) => [r.day, ...series.map((s) => percent((r as Record<string, unknown>)[s.name] as number | null))]) }}>
@@ -110,14 +110,13 @@ export function RateLines({ series, height = 220 }: { series: { name: string; da
         <XAxis dataKey="day" {...AXIS} minTickGap={18} />
         <YAxis {...AXIS} domain={[0, 1]} ticks={[0, 0.25, 0.5, 0.75, 1]} tickFormatter={(v: number) => percent(v, 0)} width={48} />
         <Tooltip cursor={{ stroke: "#56516b" }} content={(props) => <Tip {...props} format={(_, v) => percent(v)} />} />
-        {series.map((s, i) => <Line key={s.name} type="linear" dataKey={s.name} stroke={SERIES[i % SERIES.length]} strokeWidth={2} dot={{ r: 2.5, strokeWidth: 0, fill: SERIES[i % SERIES.length] }} connectNulls isAnimationActive={animate} animationDuration={600} />)}
+        {series.map((s, i) => <Line key={s.name} type="linear" dataKey={s.name} stroke={SERIES[i % SERIES.length]} strokeWidth={2} dot={{ r: 2.5, strokeWidth: 0, fill: SERIES[i % SERIES.length] }} connectNulls isAnimationActive={false} />)}
       </ComposedChart>
     </Frame>
   );
 }
 
 export function LatencyLines({ data, height = 220 }: { data: Daily[]; height?: number }) {
-  const animate = !useReducedMotion();
   const rows = data.map((d) => ({ day: dayLabel(d.date), Median: d.latency_p50_ms, "95th percentile": d.latency_p95_ms }));
   const show = (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(1)} s` : `${Math.round(v)} ms`);
   return (
@@ -127,8 +126,8 @@ export function LatencyLines({ data, height = 220 }: { data: Daily[]; height?: n
         <XAxis dataKey="day" {...AXIS} minTickGap={18} />
         <YAxis {...AXIS} tickFormatter={show} width={56} />
         <Tooltip cursor={{ stroke: "#56516b" }} content={(props) => <Tip {...props} format={(_, v) => show(v)} />} />
-        <Line dataKey="95th percentile" stroke="#b06bff" strokeWidth={2} strokeDasharray="5 4" dot={false} connectNulls isAnimationActive={animate} />
-        <Line dataKey="Median" stroke="#38b0ff" strokeWidth={2} dot={false} connectNulls isAnimationActive={animate} />
+        <Line dataKey="95th percentile" stroke="#b06bff" strokeWidth={2} strokeDasharray="5 4" dot={false} connectNulls isAnimationActive={false} />
+        <Line dataKey="Median" stroke="#38b0ff" strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
       </ComposedChart>
     </Frame>
   );
@@ -216,13 +215,15 @@ export function IntervalPlot({ rows }: { rows: { label: string; value: number | 
   );
 }
 
-export function DifferencePlot({ rows }: { rows: Comparison[] }) {
+export type Difference = Pick<Comparison, "candidate" | "baseline" | "difference" | "low" | "high" | "better" | "worse" | "equal" | "tasks" | "distinguishable"> & { conclusion?: string };
+
+export function DifferencePlot({ rows }: { rows: Difference[] }) {
   const reach = Math.max(0.05, ...rows.flatMap((r) => [Math.abs(r.low), Math.abs(r.high)])) * 1.1;
   const at = (v: number) => `${((v + reach) / (2 * reach)) * 100}%`;
   return (
     <ul className="space-y-4">
-      {rows.map((r) => (
-        <li key={r.candidate}>
+      {rows.map((r, i) => (
+        <li key={i}>
           <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2 text-[13px]"><span><strong className="font-semibold">{r.candidate}</strong><span className="text-mute"> compared with {r.baseline}</span></span><span className="num font-semibold">{points(r.difference)}</span></div>
           <div aria-hidden className="relative h-6 rounded-sm bg-white/3">
             <span className="absolute inset-y-0 left-1/2 w-px bg-line-strong" />
@@ -230,7 +231,7 @@ export function DifferencePlot({ rows }: { rows: Comparison[] }) {
             <span className={cx("absolute top-1/2 size-3 -translate-1/2 rounded-full border-2 border-void", r.distinguishable ? (r.difference > 0 ? "bg-mint" : "bg-crimson") : "bg-soft")} style={{ left: at(r.difference) }} />
           </div>
           <p className="mt-1.5 text-[13px] text-soft">
-            {r.distinguishable ? `The interval, ${points(r.low)} to ${points(r.high)}, leaves out zero.` : `The interval, ${points(r.low)} to ${points(r.high)}, includes zero, so this data cannot tell them apart.`}
+            {r.conclusion ? `${r.conclusion} 95% interval ${points(r.low)} to ${points(r.high)}.` : r.distinguishable ? `The interval, ${points(r.low)} to ${points(r.high)}, leaves out zero.` : `The interval, ${points(r.low)} to ${points(r.high)}, includes zero, so this data cannot tell them apart.`}
             <span className="text-mute"> Better on {r.better}, worse on {r.worse} and equal on {r.equal} of {r.tasks} tasks.</span>
           </p>
         </li>

@@ -693,6 +693,12 @@ def test_roles_and_isolation(lab, join, anonymous):
     lab.delete(lab.p(f"/lab/models/{model['id']}"))
 
 
+def test_dataset_used_by_an_evaluation_cannot_be_deleted(lab):
+    dataset = lab.suite("instruction-core")
+    lab.run([lab.add()], dataset)
+    assert "model evaluations" in lab.delete(lab.p(f"/datasets/{dataset['dataset_id']}"), 409)["error"]["message"]
+
+
 def test_project_with_evaluations_can_be_deleted(lab):
     lab.run([lab.add()], lab.suite())
     lab.post(lab.p("/delete"), {"confirm": "Project"}, 200)

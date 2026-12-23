@@ -50,9 +50,6 @@ def validate_cases(raw: list[Any]) -> tuple[list[dict[str, Any]], list[dict[str,
         if key in keys:
             problem(row, "key", f"The key '{key}' is used more than once")
         keys.add(key)
-        if text in inputs:
-            problem(row, "input", f"Same input as row {inputs[text]}", "warning")
-        inputs.setdefault(text, row)
         criteria = item.get("criteria") or {}
         variables = item.get("variables") or {}
         tags = item.get("tags") or []
@@ -67,6 +64,11 @@ def validate_cases(raw: list[Any]) -> tuple[list[dict[str, Any]], list[dict[str,
         if not isinstance(tags, list):
             problem(row, "tags", "Must be a list")
             tags = []
+        # Cases may share a question and differ in their variables, such as the attached image or document.
+        identity = text + json.dumps(variables, sort_keys=True, default=str) if variables else text
+        if identity in inputs:
+            problem(row, "input", f"Same input as row {inputs[identity]}", "warning")
+        inputs.setdefault(identity, row)
         _check_criteria(row, criteria, problem)
         if item.get("expected") in (None, "") and not criteria:
             problem(row, "expected", "No expected output or criteria, so runs will be unscored", "warning")

@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 from .. import datasets, demo
 from ..context import ProjectContext, project_access
 from ..errors import AppError, conflict, not_found
-from ..models import Benchmark, Dataset, DatasetVersion, TestCase
+from ..models import Benchmark, Dataset, DatasetVersion, ModelEvaluation, TestCase
 from ..reports import csv_safe
 from .common import Body, owned, row
 
@@ -254,14 +254,15 @@ def export(
 @router.delete("/{dataset_id}")
 def delete(dataset_id: str, ctx: ProjectContext = Depends(project_access("data.delete"))) -> dict[str, bool]:
     dataset = owned(ctx.db, Dataset, dataset_id, ctx.pid, "Dataset")
-    used = ctx.db.scalar(
-        select(func.count())
-        .select_from(Benchmark)
-        .join(DatasetVersion, DatasetVersion.id == Benchmark.dataset_version_id)
-        .where(DatasetVersion.dataset_id == dataset.id)
-    )
-    if used:
-        raise conflict(f"{used} benchmarks use this dataset. Archive it instead, so their results stay reproducible.")
+    for model, what in ((Benchmark, "benchmarks"), (ModelEvaluation, "model evaluations")):
+        used = ctx.db.scalar(
+            select(func.count())
+            .select_from(model)
+            .join(DatasetVersion, DatasetVersion.id == model.dataset_version_id)
+            .where(DatasetVersion.dataset_id == dataset.id)
+        )
+        if used:
+            raise conflict(f"{used} {what} use this dataset. Archive it instead, so their results stay reproducible.")
     ctx.db.delete(dataset)
     ctx.audit("dataset.deleted", dataset.name)
     ctx.db.commit()

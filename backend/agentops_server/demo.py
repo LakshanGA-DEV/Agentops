@@ -431,4 +431,4 @@ def populate_lab(project_id: str, user_id: str = "") -> None:
                 harness.create(
                     db, project, plans, name="", authorizations=set(), created_by=user_id, experiment_id=None
                 )
-    harness.pump(project_id)
+    harness.drain(project_id)

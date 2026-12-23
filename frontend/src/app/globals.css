@@ -111,12 +111,13 @@ html[data-theme="dim"] { --glow: 0.25; }
   .aurora::before {
     content: "";
     position: absolute;
-    top: -330px; right: -250px;
-    width: 520px; height: 520px;
+    top: -398px; right: -262px;
+    width: 560px; height: 560px;
     border-radius: 50%;
-    background: radial-gradient(circle at 34% 72%, #2b0410 42%, #7c0c22 60%, #ff3b52 69%, transparent 71%);
-    box-shadow: 0 0 90px 10px rgb(255 40 66 / 0.35);
-    filter: blur(0.6px);
+    background: radial-gradient(circle at 62% 28%, #12020a 40%, #3a0615 58%, #7d0d25 68.5%);
+    box-shadow:
+      inset 12px -14px 26px -10px #ff5a5f, inset 3px -3px 3px -1px #ffb3a0,
+      -10px 14px 60px 0 rgb(255 50 70 / 0.42), -2px 3px 10px rgb(255 90 80 / 0.7);
   }
   .aurora::after {
     content: "";

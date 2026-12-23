@@ -40,6 +40,15 @@ function remembered(): string | null {
   }
 }
 
+/** Opens this project on the next load. */
+export function rememberProject(id: string) {
+  try {
+    localStorage.setItem(STORAGE, id);
+  } catch {
+    // Private browsing: the choice simply lasts for this visit.
+  }
+}
+
 export function SessionProvider({ children, fallback }: { children: ReactNode; fallback: (error: string | null) => ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -82,11 +91,7 @@ export function SessionProvider({ children, fallback }: { children: ReactNode; f
 
   const selectProject = useCallback(
     (id: string) => {
-      try {
-        localStorage.setItem(STORAGE, id);
-      } catch {
-        // Private browsing: the choice simply lasts for this visit.
-      }
+      rememberProject(id);
       setProjectId(id);
       // A detail page belongs to the old project, so go to that section's list instead.
       const section = "/" + (pathname.split("/")[1] ?? "overview");

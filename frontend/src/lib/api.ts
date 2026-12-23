@@ -40,6 +40,7 @@ const json = async <T>(method: string, path: string, body?: unknown): Promise<T>
 export const api = {
   get: <T>(path: string) => json<T>("GET", path),
   post: <T>(path: string, body: unknown = {}) => json<T>("POST", path, body),
+  put: <T>(path: string, body: unknown) => json<T>("PUT", path, body),
   patch: <T>(path: string, body: unknown) => json<T>("PATCH", path, body),
   delete: <T>(path: string) => json<T>("DELETE", path),
   text: async (path: string) => (await request("GET", path)).text(),

@@ -31,9 +31,11 @@ function SignupForm() {
     event.preventDefault();
     setError(null);
     const done = await run(() => api.post("/auth/signup", { name, email, password, ...(token ? { invitation: token } : {}) }), setError);
+    // A full load, so that the session is read again for the new account.
     if (done) window.location.assign(token ? "/overview" : "/onboarding");
   };
   const join = async () => {
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- the new membership needs a full load
     if (await run(() => api.post("/auth/invitations/accept", { token }), setError)) window.location.assign("/overview");
   };
   const weak = password.length > 0 && password.length < 10;

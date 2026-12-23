@@ -2,7 +2,7 @@
 
 import {
   BarChart3, Bell, Blocks, BookText, ChevronsUpDown, Code2, Cpu, Database, FlaskConical, House, LockKeyhole, LogOut, Menu,
-  Route, Search, Settings, ShieldCheck, SquareActivity, UserRound, UsersRound, X, BadgeCheck, Plus,
+  Route, Search, Settings, ShieldCheck, SquareActivity, UserRound, UsersRound, X, BadgeCheck, Plus, BrainCircuit,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -13,6 +13,7 @@ import { useApi, useDebounced } from "@/lib/hooks";
 import { LEAD, useSession } from "@/lib/session";
 import type { AgentRow, RunRow } from "@/lib/types";
 import { Mark, Wordmark } from "./brand";
+import { LAB_PAGES } from "@/lib/lab";
 import { cx, Dialog, IconButton, SyntheticBadge, type Icon } from "./ui";
 
 interface NavItem { href: string; label: string; icon: Icon }
@@ -32,6 +33,7 @@ const PRIMARY: NavItem[] = [
   { href: "/integrations", label: "Integrations", icon: Blocks },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
+const LAB: NavItem[] = [{ href: "/lab", label: "Model Intelligence Lab", icon: BrainCircuit }];
 const SECONDARY: NavItem[] = [
   { href: "/models", label: "Models", icon: Cpu },
   { href: "/prompts", label: "Prompts", icon: BookText },
@@ -45,10 +47,10 @@ function NavLinks({ onNavigate, pending }: { onNavigate?: () => void; pending: n
     const active = pathname === href || pathname.startsWith(href + "/");
     return (
       <Link key={href} href={href} onClick={onNavigate} aria-current={active ? "page" : undefined}
-        className={cx("flex items-center gap-3.5 rounded-md border px-3.5 py-[7px] text-[14.5px] transition-[background,border-color,box-shadow] duration-200",
+        className={cx("flex items-center gap-3 rounded-md border px-3 py-[6px] text-[14px] transition-[background,border-color,box-shadow] duration-200",
           active ? "border-crimson bg-gradient-to-r from-[#7a0f28] to-crimson-deep text-white shadow-crimson" : "border-transparent text-soft hover:bg-white/5 hover:text-ink")}>
         <Glyph className="size-[18px]" aria-hidden />
-        <span className="flex-1">{label}</span>
+        <span className="flex-1 whitespace-nowrap">{label}</span>
         {href === "/approvals" && pending > 0 && <span className="num rounded-full bg-gold px-1.5 text-[11px] font-semibold text-[#1c1202]"><span className="sr-only">Pending: </span>{pending}</span>}
       </Link>
     );
@@ -56,7 +58,8 @@ function NavLinks({ onNavigate, pending }: { onNavigate?: () => void; pending: n
   return (
     <nav aria-label="Main" className="flex-1 overflow-y-auto px-3 pb-3">
       <div className="space-y-0.5">{group(PRIMARY)}</div>
-      <div className="mt-3 space-y-0.5 border-t border-line pt-3">{group(SECONDARY)}</div>
+      <div className="mt-2.5 space-y-0.5 border-t border-line pt-2.5">{group(LAB)}</div>
+      <div className="mt-2.5 space-y-0.5 border-t border-line pt-2.5">{group(SECONDARY)}</div>
     </nav>
   );
 }
@@ -157,7 +160,7 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
   const runs = useApi<{ items: RunRow[] }>(open && term.length > 1 ? p("/runs" + query({ q: term, limit: 6 })) : null);
   const results = useMemo(() => {
     const needle = text.trim().toLowerCase();
-    const pages = [...PRIMARY, ...SECONDARY].filter((n) => n.label.toLowerCase().includes(needle)).map((n) => ({ href: n.href, label: n.label, detail: "Page" }));
+    const pages = [...PRIMARY, ...LAB, ...LAB_PAGES.map((x) => ({ ...x, icon: BrainCircuit })), ...SECONDARY].filter((n) => n.label.toLowerCase().includes(needle)).map((n) => ({ href: n.href, label: n.label, detail: "Page" }));
     const found = (agents.data ?? []).filter((a) => needle && a.name.toLowerCase().includes(needle)).map((a) => ({ href: `/agents/${a.id}`, label: a.name, detail: "Agent" }));
     const matches = (needle ? runs.data?.items ?? [] : []).map((r) => ({ href: `/traces/${r.id}`, label: `Run #${r.number}: ${r.preview ?? ""}`, detail: r.agent_name }));
     return [...found, ...matches, ...pages].slice(0, 14);
@@ -214,8 +217,8 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="frame min-h-dvh">
       <div className="aurora" aria-hidden />
       <a href="#content" className="sr-only z-80 rounded-md bg-gold px-4 py-2 text-[#1c1202] focus:not-sr-only focus:fixed focus:top-4 focus:left-4">Skip to content</a>
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[232px] flex-col border-r border-line bg-rail/90 pt-3 pb-1.5 pl-1.5 lg:flex">
-        <Link href="/overview" className="mx-4 mt-3 mb-6 block rounded-md"><Wordmark /></Link>
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[232px] flex-col border-r border-line bg-rail/90 pt-2 pb-1.5 pl-1.5 lg:flex">
+        <Link href="/overview" className="mx-4 mt-3 mb-4 block rounded-md"><Wordmark /></Link>
         <NavLinks pending={pending} />
         <ProjectSwitcher />
       </aside>

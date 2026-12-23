@@ -23,7 +23,7 @@ export function Wordmark() {
       <Mark className="h-9 w-11 drop-shadow-[0_0_9px_rgb(247_181_44/0.45)]" />
       <span className="leading-tight">
         <span className="block text-[19px] font-semibold">AgentOps</span>
-        <span className="block text-[11px] text-mute">AI Agent Reliability Platform</span>
+        <span className="block whitespace-nowrap text-[10.5px] text-mute">AI Agent Reliability Platform</span>
       </span>
     </span>
   );

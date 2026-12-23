@@ -9,7 +9,7 @@ import type { AgentTotals } from "@/lib/types";
 import { Mark } from "./brand";
 import { cx, type Icon } from "./ui";
 
-const POINTS = 120;
+const POINTS = 170;
 const CARDS = [
   { place: "sm:left-[3%] sm:top-[9%]", at: [-0.62, -0.62], border: "border-gold/70 shadow-[0_0_22px_-8px_#f7b52c]", tone: "text-gold", icon: Boxes },
   { place: "sm:right-[2%] sm:top-[10%]", at: [0.62, -0.6], border: "border-rose/70 shadow-[0_0_22px_-8px_#ff5c9d]", tone: "text-rose", icon: Radio },
@@ -41,7 +41,7 @@ export function AgentGlobe({ agents, failureRate, activeIds }: { agents: AgentTo
     });
     const links = points.flatMap((a, i) => points.slice(i + 1).flatMap((b, k) => {
       const d = (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2;
-      return d < 0.115 ? [[i, i + 1 + k] as const] : [];
+      return d < 0.085 ? [[i, i + 1 + k] as const] : [];
     }));
     let width = 0;
     let height = 0;
@@ -78,7 +78,7 @@ export function AgentGlobe({ agents, failureRate, activeIds }: { agents: AgentTo
       context.clearRect(0, 0, width, height);
       const x0 = width / 2;
       const y0 = height / 2;
-      const radius = Math.min(height * 0.39, width * 0.27);
+      const radius = Math.min(height * 0.335, width * 0.25);
       const spin = time * 0.00016;
       ring(x0, y0, radius * 1.95, radius * 0.95, -0.35, "rgba(255,60,60,0.4)", 1.1, 0, Math.PI * 2, 6);
       ring(x0, y0, radius * 1.62, radius * 1.18, 0.5, "rgba(255,138,43,0.28)", 1, 0, Math.PI * 2, 4);
@@ -178,8 +178,8 @@ export function AgentGlobe({ agents, failureRate, activeIds }: { agents: AgentTo
 
   return (
     <div className="relative">
-      <canvas ref={canvasRef} aria-hidden className="block h-[250px] w-full sm:h-[330px]" />
-      <Mark className="pointer-events-none absolute top-[125px] left-1/2 h-10 w-12 -translate-1/2 opacity-90 sm:top-[165px] sm:h-14 sm:w-[70px]" />
+      <canvas ref={canvasRef} aria-hidden className="block h-[260px] w-full sm:h-[430px]" />
+      <Mark className="pointer-events-none absolute top-[130px] left-1/2 h-10 w-12 -translate-1/2 opacity-90 sm:top-[215px] sm:h-14 sm:w-[70px]" />
       <ul className="grid grid-cols-2 gap-2 sm:contents">
         {shown.map((agent, i) => {
           const card = CARDS[i]!;

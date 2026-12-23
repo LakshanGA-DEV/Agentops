@@ -66,10 +66,9 @@ export default function OverviewPage() {
                   <ul>
                     {data.recent_runs.map((r) => (
                       <li key={r.id} className="border-b border-line/70 last:border-0">
-                        <Link href={`/traces/${r.id}`} className="grid grid-cols-[1fr_auto_64px] items-center gap-3 rounded-sm py-2.5 text-[13px] hover:text-gold-hi">
+                        <Link href={`/traces/${r.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-sm py-2.5 text-[13px] hover:text-gold-hi">
                           <span className="min-w-0"><span className="num block font-medium">Run #{r.number}</span><span className="block truncate text-mute">{r.agent_name}</span></span>
-                          <RunIcon run={r} />
-                          <span className="num text-right text-soft">{r.duration_ms === null ? "" : duration(r.duration_ms)}</span>
+                          <span className="flex items-center gap-3"><RunIcon run={r} />{r.duration_ms !== null && <span className="num w-14 text-right text-soft">{duration(r.duration_ms)}</span>}</span>
                         </Link>
                       </li>
                     ))}

@@ -132,7 +132,11 @@ const STATUS: Record<string, [Tone, string, boolean?]> = {
   awaiting_approval: ["violet", "Needs approval"], blocked: ["gold", "Blocked"], interrupted: ["ember", "Interrupted"],
   cancelled: ["slate", "Cancelled"], expired: ["slate", "Expired"], unscored: ["slate", "Unscored"], untested: ["slate", "Not tested"],
   inactive: ["slate", "Inactive"], draft: ["slate", "Draft"], inconclusive: ["slate", "Inconclusive"], skipped: ["slate", "Skipped"],
-  scored: ["mint", "Scored"],
+  scored: ["mint", "Scored"], stopped: ["ember", "Stopped at a limit"], insufficient: ["gold", "Not enough evidence"], none: ["slate", "No threshold set"],
+  correct: ["mint", "Correct"], partial: ["gold", "Partly correct"], incorrect: ["crimson", "Incorrect"], unsupported: ["ember", "Unsupported"],
+  abstained: ["azure", "Declined"], invalid: ["ember", "Unreadable"], missing: ["slate", "No answer"], unverifiable: ["slate", "Not checked"],
+  evaluated: ["mint", "Evaluated"], not_evaluated: ["slate", "Not evaluated"], not_supported: ["slate", "Not supported"],
+  warn: ["gold", "Look at this"], info: ["azure", "For information"], unknown: ["slate", "Unknown"], not_run: ["slate", "Not run"],
 };
 export function Status({ value }: { value: string }) {
   const [tone, label, pulse] = STATUS[value] ?? ["slate", value];
