@@ -1,0 +1,57 @@
+# secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.secret*
+credentials*.json
+secrets/
+
+# binaries and archives never belong in this repository
+*.exe
+*.msi
+*.dll
+*.dmg
+*.pkg
+*.app
+*.zip
+*.tar.gz
+*.7z
+
+# local data
+data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite*
+*.log
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# node
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+test-results/
+playwright-report/
+
+.DS_Store
+.idea/
+.vscode/
