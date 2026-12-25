@@ -6,6 +6,8 @@ A self-hosted platform to run, trace, evaluate and compare AI agents, and to eva
 
 An agent that works once may fail the next time. I wanted a tool that shows how often it fails, at which step, what it costs, and whether a change really made it better or was only luck. AgentOps runs offline with a built-in simulator, so you can try all of it without an API key.
 
+**[See it in action](docs/ui/screenshots)**: screenshots of the main pages.
+
 ![Overview of the demo project](docs/ui/screenshots/01-overview.webp)
 
 > **Name.** This is a personal project. It is not connected to [AgentOps-AI](https://github.com/AgentOps-AI/agentops), an existing product with the same name, or to its `agentops` package on PyPI. This project's SDK is imported as `agentops_sdk`.
