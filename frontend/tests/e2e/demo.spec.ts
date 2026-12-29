@@ -117,7 +117,9 @@ async function screens(page: import("@playwright/test").Page): Promise<string[]>
   const [agent, bench, evaluator, scan, experiment, prompt, model, evaluation] = await Promise.all(["/agents", "/benchmarks", "/evaluators", "/security/scans", "/experiments", "/prompts", "/lab/models", "/lab/evaluations"].map(first));
   const data = (await g<{ items: Row[] }>("/datasets")).items[0]!.id;
   const suite = (await g<{ items: { dataset_id: string; governance: { capability?: string } }[] }>("/lab/benchmarks")).items.find((b) => b.governance.capability)!.dataset_id;
+  const runs = (await g<{ items: Row[] }>("/runs?limit=2")).items;
   return [
+    "/accuracy", "/guide", "/traces/compare", `/traces/compare?a=${runs[0]!.id}&b=${runs[1]!.id}`, `/benchmarks/${bench}?tab=gate`,
     "/overview", "/agents", "/agents/new", `/agents/${agent}`, `/agents/${agent}/edit`, "/traces", `/traces/${run}`, "/evaluations", "/evaluations/new", `/evaluations/${evaluator}`, "/benchmarks", "/benchmarks/new", `/benchmarks/${bench}`,
     "/models", "/datasets", `/datasets/${data}`, "/security", `/security/${scan}`, "/analytics", "/analytics?tab=reliability", "/experiments", `/experiments/${experiment}`, "/approvals", "/integrations", "/integrations?tab=prices", "/prompts", "/prompts/new", `/prompts/${prompt}?tab=compare`,
     "/developer", "/developer?tab=sdk", "/developer?tab=schema", "/developer?tab=webhooks", "/team", "/team?tab=roles", "/settings", "/settings?tab=privacy", "/settings?tab=performance", "/settings?tab=security", "/settings?tab=appearance", "/onboarding?new=1",

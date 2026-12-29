@@ -20,11 +20,18 @@ def _text(value: Any) -> str:
     return json.dumps(value, sort_keys=True, default=str)
 
 
+def _key(span: Span) -> tuple[str, str]:
+    """Model calls are named "<model> · <phase>". Two models doing the same phase are the same step."""
+    if span.kind != "model":
+        return span.kind, span.name
+    return span.kind, span.name.rpartition(" · ")[2] if " · " in span.name else ""
+
+
 def align(a: list[Span], b: list[Span]) -> list[dict[str, Any]]:
     """Pair the steps of two runs in order. A pair is equal, different, or present on one side only."""
     a, b = ([s for s in side if s.kind not in SKIPPED] for side in (a, b))
     rows: list[dict[str, Any]] = []
-    matcher = SequenceMatcher(None, [(s.kind, s.name) for s in a], [(s.kind, s.name) for s in b], autojunk=False)
+    matcher = SequenceMatcher(None, [_key(s) for s in a], [_key(s) for s in b], autojunk=False)
     for tag, a1, a2, b1, b2 in matcher.get_opcodes():
         if tag != "equal":
             rows += [{"state": "only_a", "a": _step(s), "b": None, "changes": []} for s in a[a1:a2]]

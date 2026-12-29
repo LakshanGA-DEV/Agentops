@@ -172,7 +172,7 @@ export interface ConfigResult {
 }
 export interface Comparison {
   baseline: string; candidate: string; tasks: number; difference: number; low: number; high: number; better: number;
-  worse: number; equal: number; distinguishable: boolean;
+  worse: number; equal: number; distinguishable: boolean; conclusion?: string;
 }
 export interface BenchmarkResults {
   configurations: ConfigResult[]; comparisons: Comparison[]; notes: string[];
@@ -409,4 +409,32 @@ export interface LabDrift {
   protocol_hash: string; dataset: string; dataset_version: number;
   points: { id: string; at: string; rate: number | null; interval: LabInterval | null; trials: number; identity: { requested: string; reported: string[]; label: string } }[];
   changes: (PairedDifference & { from: string; to: string; p: number; p_adjusted: number; kind: string; explanation: string })[];
+}
+
+export interface Measure { value: number | null; k: number; n: number; interval: [number, number] | null }
+export interface AccuracyCheck {
+  reader: string; data: string; use: string; headline: string; measured: Record<string, Measure>;
+  before?: Record<string, Measure> | null;
+}
+export interface Accuracy {
+  readers: { key: string; name: string; description: string; used_in: string }[];
+  measured_on: string | null; checks: AccuracyCheck[]; notes: string[];
+}
+export interface ReaderResult { result: string; found: number; note?: string; text?: string; marks?: { start: number; text: string }[] }
+
+export type Verdict = "pass" | "fail" | "insufficient";
+export interface GateResult {
+  benchmark: string; verdict: Verdict; blockers: string[]; synthetic: boolean;
+  configurations: {
+    label: string; verdict: Verdict;
+    checks: { rule: string; limit: number; value: number | null; verdict: Verdict; note: string; low?: number | null; high?: number | null; tasks?: number }[];
+  }[];
+}
+
+export interface AlignedStep { span_id: string; name: string; kind: string; status: string; duration_ms: number | null; error_type: string; error_message: string; input: unknown; output: unknown }
+export type RunSide = Pick<RunRow, "id" | "number" | "agent_id" | "status" | "outcome" | "primary_failure" | "duration_ms" | "model" | "model_calls" | "tool_calls" | "tool_errors" | "retries" | "input_tokens" | "output_tokens" | "cost_usd" | "case_key" | "trial" | "started_at" | "agent_name"> & { input: unknown; output: unknown };
+export interface RunComparison {
+  a: RunSide; b: RunSide; same_task: boolean; same_answer: boolean; first_difference: number | null;
+  counts: Record<"same" | "different" | "only_a" | "only_b", number>;
+  steps: { state: "same" | "different" | "only_a" | "only_b"; a: AlignedStep | null; b: AlignedStep | null; changes: string[] }[];
 }

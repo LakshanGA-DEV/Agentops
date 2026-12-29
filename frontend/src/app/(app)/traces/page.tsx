@@ -1,6 +1,6 @@
 "use client";
 
-import { Route } from "lucide-react";
+import { ArrowLeftRight, Route } from "lucide-react";
 import { useEffect, useState } from "react";
 import { RangePicker, useRange } from "@/components/range";
 import { PageHeader } from "@/components/shell";
@@ -17,7 +17,7 @@ const SOURCE: Record<string, string> = { manual: "Manual", benchmark: "Benchmark
 
 const COLUMNS: Column<RunRow>[] = [
   { key: "run", header: "Run", cell: (r) => <span className="num font-medium">#{r.number}</span> },
-  { key: "task", header: "Task", cell: (r) => <span className="block max-w-sm truncate" title={r.preview}>{r.preview || "n/a"}</span> },
+  { key: "task", header: "Task", cell: (r) => <span className="block max-w-56 truncate xl:max-w-60 2xl:max-w-sm" title={r.preview}>{r.preview || "n/a"}</span> },
   { key: "agent", header: "Agent", cell: (r) => <span className="whitespace-nowrap text-soft">{r.agent_name}</span> },
   { key: "status", header: "Result", cell: (r) => <Status value={r.status === "completed" ? (r.outcome === "unscored" ? "completed" : r.outcome) : r.status} /> },
   { key: "failure", header: "Failure", hide: "lg", cell: (r) => <span className="text-soft">{r.primary_failure ? title(r.primary_failure) : ""}</span> },
@@ -43,7 +43,7 @@ export default function TracesPage() {
   const clear = () => { setText(""); set({ q: "", agent_id: "", outcome: "", status: "", model: "", source: "", failure: "", benchmark_id: "", offset: "0" }); };
   return (
     <>
-      <PageHeader title="Traces" subtitle="Every recorded run, step by step" actions={<RangePicker value={f.days} onChange={(d) => set({ days: d, offset: "0" })} />} />
+      <PageHeader title="Traces" subtitle="Every recorded run, step by step" actions={<><ButtonLink icon={ArrowLeftRight} href="/traces/compare">Compare two runs</ButtonLink><RangePicker value={f.days} onChange={(d) => set({ days: d, offset: "0" })} /></>} />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <SearchBox className="min-w-56 flex-1 lg:max-w-sm" placeholder="Search task, answer or run number" value={text} onChange={setText} />
         <Select aria-label="Agent" {...pick("agent_id")}><option value="">All agents</option>{options.data?.agents.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>

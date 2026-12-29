@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, Brain, Download, Flag, Gauge, ListChecks, LockKeyhole, MessageSquareText, Pin, PinOff, Square, Trash2, Wrench, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, Bot, Brain, DatabaseZap, Download, Flag, Gauge, ListChecks, LockKeyhole, MessageSquareText, Pin, PinOff, Square, Trash2, Wrench, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -10,6 +10,7 @@ import { api } from "@/lib/api";
 import { clock, dateTime, duration, integer, money, pretty, title } from "@/lib/format";
 import { useAction, useApi, useQueryState } from "@/lib/hooks";
 import { BUILD, LEAD, useSession } from "@/lib/session";
+import { SaveCaseDialog } from "@/components/save-case";
 import { layoutSpans, type TraceRow } from "@/lib/trace";
 import type { EvaluatorRow, RunDetail, Span } from "@/lib/types";
 
@@ -206,6 +207,7 @@ export default function TracePage() {
   const { busy, run: act } = useAction();
   const [f, set] = useQueryState({ tab: "timeline" });
   const [removing, setRemoving] = useState(false);
+  const [saving, setSaving] = useState(false);
   const run = useApi<RunDetail>(p(`/runs/${id}`), (r) => (["queued", "running", "awaiting_approval"].includes(r.status) ? 1500 : false));
   const taxonomy = useApi<Taxon[]>(p("/taxonomy"));
   const r = run.data;
@@ -219,6 +221,8 @@ export default function TracePage() {
         actions={r && <>
           {live && can(...BUILD) && <Button icon={Square} busy={busy} onClick={() => call("/cancel", "Cancelled")}>Cancel run</Button>}
           {can(...BUILD) && <Button variant="ghost" icon={r.pinned ? PinOff : Pin} busy={busy} onClick={() => call("/pin", r.pinned ? "Unpinned" : "Pinned: kept past the retention period")}>{r.pinned ? "Unpin" : "Pin"}</Button>}
+          {!live && <ButtonLink variant="ghost" icon={ArrowLeftRight} href={`/traces/compare?a=${id}`}>Compare</ButtonLink>}
+          {!live && can(...BUILD) && <Button variant="ghost" icon={DatabaseZap} onClick={() => setSaving(true)}>Save as test case</Button>}
           <Button variant="ghost" icon={Download} onClick={save}>JSON</Button>
           {!live && can(...LEAD) && <Button variant="ghost" icon={Trash2} onClick={() => setRemoving(true)}>Delete</Button>}
         </>} />
@@ -256,6 +260,7 @@ export default function TracePage() {
           );
         }}
       </Async>
+      {saving && r && <SaveCaseDialog run={r} onClose={() => setSaving(false)} />}
       <Confirm open={removing} onClose={() => setRemoving(false)} title="Delete this run?" action="Delete run" onConfirm={async () => { await api.delete(p(`/runs/${id}`)); toast("Run deleted"); router.push("/traces"); }}><p>Its trace, scores and reviews are removed too. This cannot be undone.</p></Confirm>
     </>
   );

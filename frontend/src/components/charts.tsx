@@ -195,9 +195,9 @@ export function IntervalPlot({ rows }: { rows: { label: string; value: number | 
     <div>
       <ul className="space-y-3.5">
         {rows.map((r, i) => (
-          <li key={i} className="grid grid-cols-[minmax(90px,170px)_1fr_112px] items-center gap-3 text-[13px]">
+          <li key={i} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 text-[13px] sm:grid-cols-[minmax(90px,170px)_1fr_112px]">
             <span className="truncate" title={r.label}>{r.label}</span>
-            <span aria-hidden className="relative h-6 rounded-sm bg-[linear-gradient(90deg,#23212f_1px,transparent_1px)] bg-[length:25%_100%]">
+            <span aria-hidden className="relative order-last col-span-2 h-6 rounded-sm sm:order-none sm:col-span-1 bg-[linear-gradient(90deg,#23212f_1px,transparent_1px)] bg-[length:25%_100%]">
               {r.interval && <span className="absolute top-1/2 h-[5px] -translate-y-1/2 rounded-full opacity-45" style={{ left: `${r.interval[0] * 100}%`, width: `${Math.max(0.6, (r.interval[1] - r.interval[0]) * 100)}%`, background: SERIES[i % SERIES.length] }} />}
               {r.value !== null && <span className="absolute top-1/2 size-3 -translate-1/2 rounded-full border-2 border-void" style={{ left: `${r.value * 100}%`, background: SERIES[i % SERIES.length] }} />}
             </span>
@@ -205,7 +205,7 @@ export function IntervalPlot({ rows }: { rows: { label: string; value: number | 
           </li>
         ))}
       </ul>
-      <div aria-hidden className="mt-1.5 grid grid-cols-[minmax(90px,170px)_1fr_112px] gap-3 text-xs text-mute"><span /><span className="flex justify-between"><span>0%</span><span>50%</span><span>100%</span></span><span /></div>
+      <div aria-hidden className="mt-1.5 grid gap-3 text-xs text-mute sm:grid-cols-[minmax(90px,170px)_1fr_112px]"><span className="hidden sm:block" /><span className="flex justify-between"><span>0%</span><span>50%</span><span>100%</span></span><span className="hidden sm:block" /></div>
     </div>
   );
 }

@@ -6,8 +6,9 @@ import pytest
 from agentops_sdk import __main__ as cli
 
 from agentops_server import db
+from agentops_server.engine.align import align
 from agentops_server.lab import metrics
-from agentops_server.models import Run
+from agentops_server.models import Run, Span
 
 from .conftest import TOOLS
 
@@ -165,6 +166,17 @@ def test_identical_agents_are_not_called_different():
 
 def runs_of(api, benchmark):
     return api.get(api.p("/runs"), params={"benchmark_id": benchmark, "limit": 200})["items"]
+
+
+def test_steps_of_different_models_are_paired_by_what_they_do():
+    def span(kind, name, output):
+        return Span(span_id=name, kind=kind, name=name, status="ok", duration_ms=1, input="", output=output)
+
+    a = [span("model", "sim-ember · act", "x"), span("tool", "get_order", "1"), span("model", "sim-ember · act", "y")]
+    b = [span("model", "sim-comet · act", "x"), span("tool", "get_order", "1"), span("model", "sim-comet · act", "z")]
+    assert [r["state"] for r in align(a, b)] == ["same", "same", "different"]
+    # A tool is a different step when its name differs.
+    assert [r["state"] for r in align(a[1:2], [span("tool", "get_balance", "1")])] == ["only_a", "only_b"]
 
 
 def test_two_runs_are_compared_step_by_step(api):

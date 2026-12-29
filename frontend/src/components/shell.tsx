@@ -2,7 +2,7 @@
 
 import {
   BarChart3, Bell, Blocks, BookText, ChevronsUpDown, Code2, Cpu, Database, FlaskConical, House, LockKeyhole, LogOut, Menu,
-  Route, Search, Settings, ShieldCheck, SquareActivity, UserRound, UsersRound, X, BadgeCheck, Plus, BrainCircuit,
+  Route, Search, Settings, ShieldCheck, SquareActivity, UserRound, UsersRound, X, BadgeCheck, Plus, BrainCircuit, CircleHelp, Target,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -39,7 +39,11 @@ const SECONDARY: NavItem[] = [
   { href: "/prompts", label: "Prompts", icon: BookText },
   { href: "/developer", label: "API and SDK", icon: Code2 },
   { href: "/team", label: "Team", icon: UsersRound },
+  { href: "/accuracy", label: "Accuracy", icon: Target },
+  { href: "/guide", label: "Guide", icon: CircleHelp },
 ];
+/** Pages that are reached from another page, but can be searched for. */
+const FINDABLE: NavItem[] = [{ href: "/traces/compare", label: "Compare two runs", icon: Route }];
 
 function NavLinks({ onNavigate, pending }: { onNavigate?: () => void; pending: number }) {
   const pathname = usePathname();
@@ -161,7 +165,7 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
   const runs = useApi<{ items: RunRow[] }>(open && term.length > 1 ? p("/runs" + query({ q: term, limit: 6 })) : null);
   const results = useMemo(() => {
     const needle = text.trim().toLowerCase();
-    const pages = [...PRIMARY, ...LAB, ...LAB_PAGES.map((x) => ({ ...x, icon: BrainCircuit })), ...SECONDARY].filter((n) => n.label.toLowerCase().includes(needle)).map((n) => ({ href: n.href, label: n.label, detail: "Page" }));
+    const pages = [...PRIMARY, ...LAB, ...LAB_PAGES.map((x) => ({ ...x, icon: BrainCircuit })), ...SECONDARY, ...FINDABLE].filter((n) => n.label.toLowerCase().includes(needle)).map((n) => ({ href: n.href, label: n.label, detail: "Page" }));
     const found = (agents.data ?? []).filter((a) => needle && a.name.toLowerCase().includes(needle)).map((a) => ({ href: `/agents/${a.id}`, label: a.name, detail: "Agent" }));
     const matches = (needle ? runs.data?.items ?? [] : []).map((r) => ({ href: `/traces/${r.id}`, label: `Run #${r.number}: ${r.preview ?? ""}`, detail: r.agent_name }));
     return [...found, ...matches, ...pages].slice(0, 14);
@@ -253,8 +257,9 @@ export function Shell({ children }: { children: ReactNode }) {
   );
 }
 
-export function PageHeader({ title, subtitle, actions, back }: {
-  title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: { href: string; label: string };
+/** ``general`` is for pages that say nothing about the project's own data. */
+export function PageHeader({ title, subtitle, actions, back, general }: {
+  title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: { href: string; label: string }; general?: boolean;
 }) {
   const { project } = useSession();
   return (
@@ -265,7 +270,7 @@ export function PageHeader({ title, subtitle, actions, back }: {
             <Link href={back.href} className="rounded-sm hover:text-gold-hi">{back.label}</Link><span aria-hidden className="mx-2">/</span>
           </nav>
         )}
-        <h1 className="flex flex-wrap items-center gap-3 text-[25px] leading-tight font-semibold">{title}{project.is_demo && <SyntheticBadge />}</h1>
+        <h1 className="flex flex-wrap items-center gap-3 text-[25px] leading-tight font-semibold">{title}{project.is_demo && !general && <SyntheticBadge />}</h1>
         {subtitle && <p className="mt-1 text-[15px] text-soft">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

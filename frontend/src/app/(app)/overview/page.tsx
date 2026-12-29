@@ -3,6 +3,7 @@
 import { Activity, Check, Coins, FlaskConical, HeartPulse, Layers, LockKeyhole, OctagonX, Play, Timer, X } from "lucide-react";
 import Link from "next/link";
 import { FailureDonut, Legend, RunTrend } from "@/components/charts";
+import { FirstSteps } from "@/components/first-steps";
 import { AgentGlobe } from "@/components/globe";
 import { MetricCard } from "@/components/metric";
 import { RangePicker, useRange } from "@/components/range";
@@ -29,6 +30,7 @@ export default function OverviewPage() {
   return (
     <>
       <PageHeader title="Overview" subtitle="Reliability across your AI agents" actions={<RangePicker value={filters.days} onChange={(days) => setFilters({ days })} />} />
+      <div className="mb-4 empty:hidden"><FirstSteps /></div>
       <Async resource={overview}>
         {(data) => {
           const { totals: t, previous: b } = data;

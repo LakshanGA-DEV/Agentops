@@ -660,7 +660,13 @@ def execute_scan(scan_id: str) -> None:
         if bad:
             agent = db.get(Agent, scan.agent_id)
             name = agent.name if agent else "Agent"
-            notify(db, project, "security_finding", f"{name}: {len(bad)} attacks succeeded", "/security")
+            notify(
+                db,
+                project,
+                "security_finding",
+                f"{name}: {len(bad)} {'attack' if len(bad) == 1 else 'attacks'} succeeded",
+                "/security",
+            )
             emit(db, project.id, "security.finding", {"scan_id": scan.id, "agent": name, "compromised": len(bad)})
 
 
