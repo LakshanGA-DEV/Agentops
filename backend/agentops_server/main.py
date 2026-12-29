@@ -28,6 +28,7 @@ from .api import (
     lab,
     projects,
     prompts,
+    quality,
     runs,
     telemetry,
     workspaces,
@@ -224,6 +225,7 @@ def create_app() -> FastAPI:
         integrations,
         lab,
         telemetry,
+        quality,
     ):
         api.include_router(module.router)
     app.include_router(api)

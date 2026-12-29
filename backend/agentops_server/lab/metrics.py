@@ -292,3 +292,14 @@ def holm(p_values: Sequence[float]) -> list[float]:
         highest = max(highest, min(1.0, (len(p_values) - rank) * p_values[i]))
         adjusted[i] = highest
     return adjusted
+
+
+def settle(results: list[dict[str, Any]], alpha: float = 0.05) -> None:
+    """Holm over one family of comparisons that each carry a p-value under "p".
+
+    A difference counts only if its interval and its adjusted p-value agree. The interval alone calls two identical
+    agents different far too often when tasks are few or comparisons are many.
+    """
+    for result, adjusted in zip(results, holm([r["p"] for r in results]), strict=True):
+        result["p_adjusted"] = adjusted
+        result["distinguishable"] = bool(result["distinguishable"] and adjusted < alpha)

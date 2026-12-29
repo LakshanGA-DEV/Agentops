@@ -254,7 +254,7 @@ def mark_read(ctx: ProjectContext = Depends(project_access())) -> dict[str, bool
 
 class KeyIn(Body):
     name: str = Field(min_length=1, max_length=120)
-    scopes: list[Literal["ingest", "read", "approvals"]] = Field(["ingest"], min_length=1)
+    scopes: list[Literal["ingest", "read", "approvals", "run"]] = Field(["ingest"], min_length=1)
 
 
 @router.get("/{project_id}/api-keys")

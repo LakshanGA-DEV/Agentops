@@ -88,9 +88,7 @@ def _changed(before: dict[str, float], after: dict[str, float], seed: int) -> di
 
 def _adjust(results: list[dict[str, Any]]) -> None:
     """Holm over one family. A difference counts only if the interval and the adjusted p-value agree."""
-    for result, adjusted in zip(results, metrics.holm([r["p"] for r in results]), strict=True):
-        result["p_adjusted"] = adjusted
-        result["distinguishable"] = bool(result["distinguishable"] and adjusted < ALPHA)
+    metrics.settle(results, ALPHA)
 
 
 def summarise(
@@ -909,9 +907,12 @@ def integrity(db: Session, dataset: Dataset, version: DatasetVersion) -> dict[st
         str(c.expected) for c in cases if ((c.criteria or {}).get("scoring") or {}).get("method") == "choice"
     )
     if sum(letters.values()) >= 12:
-        n, options = sum(letters.values()), max(4, len(letters))
+        # The options offered count, not only the ones that happen to be right somewhere.
+        offered = max(len(((c.criteria or {}).get("scoring") or {}).get("letters") or "ABCD") for c in cases)
+        highest = max("ABCDEFGHIJ".find(k) + 1 for k in letters)
+        n, options = sum(letters.values()), max(2, offered, highest)
         chi = sum((letters.get(k, 0) - n / options) ** 2 / (n / options) for k in "ABCDEFGHIJ"[:options])
-        limit = {4: 11.34, 5: 13.28, 10: 21.67}.get(options, 2.5 * options)  # 1% critical value
+        limit = (6.63, 9.21, 11.34, 13.28, 15.09, 16.81, 18.48, 20.09, 21.67)[options - 2]  # 1% critical value
         add(
             "answer_positions",
             "Answer positions",

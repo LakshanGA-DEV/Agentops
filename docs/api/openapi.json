@@ -8355,6 +8355,435 @@
           }
         }
       }
+    },
+    "/api/v1/projects/{project_id}/benchmarks/{benchmark_id}/gate": {
+      "post": {
+        "tags": [
+          "quality"
+        ],
+        "summary": "Gate",
+        "description": "Check a benchmark against rules. Nothing is stored.",
+        "operationId": "gate_api_v1_projects__project_id__benchmarks__benchmark_id__gate_post",
+        "parameters": [
+          {
+            "name": "benchmark_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Benchmark Id"
+            }
+          },
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GateRules"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Gate Api V1 Projects  Project Id  Benchmarks  Benchmark Id  Gate Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ci/benchmarks/{benchmark_id}/gate": {
+      "post": {
+        "tags": [
+          "quality"
+        ],
+        "summary": "Ci Gate",
+        "operationId": "ci_gate_api_v1_ci_benchmarks__benchmark_id__gate_post",
+        "parameters": [
+          {
+            "name": "benchmark_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Benchmark Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GateRules"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Ci Gate Api V1 Ci Benchmarks  Benchmark Id  Gate Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ci/benchmarks/{benchmark_id}": {
+      "get": {
+        "tags": [
+          "quality"
+        ],
+        "summary": "Ci Status",
+        "operationId": "ci_status_api_v1_ci_benchmarks__benchmark_id__get",
+        "parameters": [
+          {
+            "name": "benchmark_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Benchmark Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Ci Status Api V1 Ci Benchmarks  Benchmark Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ci/benchmarks/{benchmark_id}/run": {
+      "post": {
+        "tags": [
+          "quality"
+        ],
+        "summary": "Ci Run",
+        "description": "Repeat a benchmark with the agents as they are now: same tasks, trials and seed, current versions.",
+        "operationId": "ci_run_api_v1_ci_benchmarks__benchmark_id__run_post",
+        "parameters": [
+          {
+            "name": "benchmark_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Benchmark Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Ci Run Api V1 Ci Benchmarks  Benchmark Id  Run Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/compare-runs": {
+      "get": {
+        "tags": [
+          "quality"
+        ],
+        "summary": "Compare",
+        "description": "Two runs, step by step.",
+        "operationId": "compare_api_v1_projects__project_id__compare_runs_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "a",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "A"
+            }
+          },
+          {
+            "name": "b",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "B"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Compare Api V1 Projects  Project Id  Compare Runs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/runs/{run_id}/test-case": {
+      "post": {
+        "tags": [
+          "quality"
+        ],
+        "summary": "To Test Case",
+        "description": "Keep a run as a test case, so that the same mistake is noticed next time. Makes a new dataset version.",
+        "operationId": "to_test_case_api_v1_projects__project_id__runs__run_id__test_case_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseFromRun"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response To Test Case Api V1 Projects  Project Id  Runs  Run Id  Test Case Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/accuracy": {
+      "get": {
+        "tags": [
+          "quality"
+        ],
+        "summary": "Accuracy",
+        "description": "How often the automatic readers agree with people or with independent lists.",
+        "operationId": "accuracy_api_v1_accuracy_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Accuracy Api V1 Accuracy Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/readers/{key}": {
+      "post": {
+        "tags": [
+          "quality"
+        ],
+        "summary": "Try Reader",
+        "description": "Run one reader on your own text. Nothing is stored.",
+        "operationId": "try_reader_api_v1_projects__project_id__readers__key__post",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "secrets",
+                "figures",
+                "refusals",
+                "choices",
+                "numbers"
+              ],
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TryIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Try Reader Api V1 Projects  Project Id  Readers  Key  Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -8847,6 +9276,30 @@
           "configurations"
         ],
         "title": "BenchmarkIn"
+      },
+      "CaseFromRun": {
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "title": "Dataset Id"
+          },
+          "expected": {
+            "title": "Expected"
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Category",
+            "default": "general"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dataset_id"
+        ],
+        "title": "CaseFromRun"
       },
       "ChangePassword": {
         "properties": {
@@ -9949,6 +10402,91 @@
         ],
         "title": "FileIn"
       },
+      "GateRules": {
+        "properties": {
+          "min_success": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Success",
+            "description": "Success rate that must be reached"
+          },
+          "max_latency_p95_ms": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Latency P95 Ms"
+          },
+          "max_cost_per_run_usd": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Cost Per Run Usd"
+          },
+          "max_error_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Error Rate",
+            "description": "Share of runs that end in an error"
+          },
+          "baseline_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Id",
+            "description": "Benchmark that this one must not be worse than"
+          },
+          "allowed_drop": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Allowed Drop",
+            "description": "Drop in success against the baseline that is accepted",
+            "default": 0.0
+          },
+          "configuration": {
+            "type": "string",
+            "title": "Configuration",
+            "description": "Label of one configuration. Empty checks all of them.",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "GateRules"
+      },
       "GovernanceIn": {
         "properties": {
           "capability": {
@@ -10185,7 +10723,8 @@
               "enum": [
                 "ingest",
                 "read",
-                "approvals"
+                "approvals",
+                "run"
               ]
             },
             "type": "array",
@@ -11362,6 +11901,34 @@
           "name"
         ],
         "title": "ToolGrant"
+      },
+      "TryIn": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 20000,
+            "title": "Source",
+            "default": ""
+          },
+          "letters": {
+            "type": "string",
+            "pattern": "^[A-J]{2,10}$",
+            "title": "Letters",
+            "default": "ABCD"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "TryIn"
       },
       "ValidationError": {
         "properties": {

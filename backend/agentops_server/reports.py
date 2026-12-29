@@ -170,7 +170,7 @@ def markdown_report(data: dict[str, Any]) -> str:
                 ]
                 for x in b["results"]["comparisons"]
             ]
-            header = ["Comparison", "Tasks", "Difference", "95% interval", "Interval excludes zero"]
+            header = ["Comparison", "Tasks", "Difference", "95% interval", "Unlikely to be chance"]
             out += [_table(header, rows), ""]
         estimated = [
             [

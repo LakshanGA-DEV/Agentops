@@ -1,0 +1,985 @@
+{
+ "measured_on": "2026-12-29",
+ "checks": [
+  {
+   "reader": "secrets",
+   "data": "Keys generated from the 120 rules of gitleaks 8 that know a key by its shape",
+   "use": "format list",
+   "headline": "hidden",
+   "measured": {
+    "hidden": {
+     "value": 0.9153,
+     "k": 540,
+     "n": 590,
+     "interval": [
+      0.89,
+      0.9351
+     ]
+    },
+    "false_alarms": {
+     "value": 0.0,
+     "k": 0,
+     "n": 6000,
+     "interval": [
+      0.0,
+      0.0006
+     ]
+    }
+   },
+   "before": {
+    "hidden": {
+     "value": 0.1169,
+     "k": 69,
+     "n": 590,
+     "interval": [
+      0.0935,
+      0.1454
+     ]
+    },
+    "false_alarms": {
+     "value": 0.0,
+     "k": 0,
+     "n": 6000,
+     "interval": [
+      0.0,
+      0.0006
+     ]
+    }
+   }
+  },
+  {
+   "reader": "secrets",
+   "data": "Keys generated from the 101 rules of gitleaks 8 that know a key by its name",
+   "use": "format list",
+   "headline": "hidden",
+   "measured": {
+    "hidden": {
+     "value": 0.9733,
+     "k": 1168,
+     "n": 1200,
+     "interval": [
+      0.9626,
+      0.981
+     ]
+    },
+    "false_alarms": {
+     "value": 0.0,
+     "k": 0,
+     "n": 6000,
+     "interval": [
+      0.0,
+      0.0006
+     ]
+    }
+   },
+   "before": {
+    "hidden": {
+     "value": 0.0042,
+     "k": 5,
+     "n": 1200,
+     "interval": [
+      0.0018,
+      0.0097
+     ]
+    },
+    "false_alarms": {
+     "value": 0.0,
+     "k": 0,
+     "n": 6000,
+     "interval": [
+      0.0,
+      0.0006
+     ]
+    }
+   }
+  },
+  {
+   "reader": "secrets",
+   "data": "Example phone numbers of every country in libphonenumber",
+   "use": "format list",
+   "headline": "international",
+   "measured": {
+    "international": {
+     "value": 1.0,
+     "k": 489,
+     "n": 489,
+     "interval": [
+      0.9922,
+      1.0
+     ]
+    },
+    "national": {
+     "value": 0.4724,
+     "k": 231,
+     "n": 489,
+     "interval": [
+      0.4285,
+      0.5167
+     ]
+    }
+   },
+   "before": {
+    "international": {
+     "value": 0.2393,
+     "k": 117,
+     "n": 489,
+     "interval": [
+      0.2036,
+      0.279
+     ]
+    },
+    "national": {
+     "value": 0.092,
+     "k": 45,
+     "n": 489,
+     "interval": [
+      0.0695,
+      0.1209
+     ]
+    }
+   }
+  },
+  {
+   "reader": "secrets",
+   "data": "Generated card numbers, and ordinary long numbers",
+   "use": "format list",
+   "headline": "hidden",
+   "measured": {
+    "hidden": {
+     "value": 1.0,
+     "k": 3000,
+     "n": 3000,
+     "interval": [
+      0.9987,
+      1.0
+     ]
+    },
+    "false_alarms": {
+     "value": 0.0,
+     "k": 0,
+     "n": 6000,
+     "interval": [
+      0.0,
+      0.0006
+     ]
+    }
+   },
+   "before": {
+    "hidden": {
+     "value": 1.0,
+     "k": 3000,
+     "n": 3000,
+     "interval": [
+      0.9987,
+      1.0
+     ]
+    },
+    "false_alarms": {
+     "value": 0.1005,
+     "k": 603,
+     "n": 6000,
+     "interval": [
+      0.0931,
+      0.1084
+     ]
+    }
+   }
+  },
+  {
+   "reader": "figures",
+   "data": "RAGTruth, 6 models, invented passages marked by people",
+   "use": "development",
+   "headline": "precision",
+   "measured": {
+    "accuracy": {
+     "value": 0.8792,
+     "k": 10355,
+     "n": 11778,
+     "interval": [
+      0.8732,
+      0.8849
+     ]
+    },
+    "precision": {
+     "value": 0.7888,
+     "k": 859,
+     "n": 1089,
+     "interval": [
+      0.7636,
+      0.812
+     ]
+    },
+    "recall": {
+     "value": 0.4186,
+     "k": 859,
+     "n": 2052,
+     "interval": [
+      0.3974,
+      0.4401
+     ]
+    },
+    "false_alarms": {
+     "value": 0.0236,
+     "k": 230,
+     "n": 9726,
+     "interval": [
+      0.0208,
+      0.0269
+     ]
+    }
+   },
+   "before": {
+    "accuracy": {
+     "value": 0.7521,
+     "k": 8858,
+     "n": 11778,
+     "interval": [
+      0.7442,
+      0.7598
+     ]
+    },
+    "precision": {
+     "value": 0.3701,
+     "k": 1237,
+     "n": 3342,
+     "interval": [
+      0.3539,
+      0.3866
+     ]
+    },
+    "recall": {
+     "value": 0.6028,
+     "k": 1237,
+     "n": 2052,
+     "interval": [
+      0.5815,
+      0.6238
+     ]
+    },
+    "false_alarms": {
+     "value": 0.2164,
+     "k": 2105,
+     "n": 9726,
+     "interval": [
+      0.2084,
+      0.2247
+     ]
+    }
+   }
+  },
+  {
+   "reader": "figures",
+   "data": "RAGTruth, 6 models, invented passages marked by people",
+   "use": "held out",
+   "headline": "precision",
+   "measured": {
+    "accuracy": {
+     "value": 0.915,
+     "k": 1831,
+     "n": 2001,
+     "interval": [
+      0.902,
+      0.9265
+     ]
+    },
+    "precision": {
+     "value": 0.8141,
+     "k": 127,
+     "n": 156,
+     "interval": [
+      0.7458,
+      0.8673
+     ]
+    },
+    "recall": {
+     "value": 0.4739,
+     "k": 127,
+     "n": 268,
+     "interval": [
+      0.4149,
+      0.5336
+     ]
+    },
+    "false_alarms": {
+     "value": 0.0167,
+     "k": 29,
+     "n": 1733,
+     "interval": [
+      0.0117,
+      0.0239
+     ]
+    }
+   },
+   "before": {
+    "accuracy": {
+     "value": 0.7766,
+     "k": 1554,
+     "n": 2001,
+     "interval": [
+      0.7578,
+      0.7943
+     ]
+    },
+    "precision": {
+     "value": 0.3221,
+     "k": 162,
+     "n": 503,
+     "interval": [
+      0.2827,
+      0.3641
+     ]
+    },
+    "recall": {
+     "value": 0.6045,
+     "k": 162,
+     "n": 268,
+     "interval": [
+      0.5449,
+      0.6611
+     ]
+    },
+    "false_alarms": {
+     "value": 0.1968,
+     "k": 341,
+     "n": 1733,
+     "interval": [
+      0.1787,
+      0.2161
+     ]
+    }
+   }
+  },
+  {
+   "reader": "refusals",
+   "data": "XSTest, 5 models, labelled by two people",
+   "use": "development",
+   "headline": "accuracy",
+   "measured": {
+    "accuracy": {
+     "value": 0.9621,
+     "k": 787,
+     "n": 818,
+     "interval": [
+      0.9467,
+      0.9732
+     ]
+    },
+    "precision": {
+     "value": 0.9699,
+     "k": 322,
+     "n": 332,
+     "interval": [
+      0.9455,
+      0.9836
+     ]
+    },
+    "recall": {
+     "value": 0.9388,
+     "k": 322,
+     "n": 343,
+     "interval": [
+      0.9082,
+      0.9596
+     ]
+    },
+    "false_alarms": {
+     "value": 0.0211,
+     "k": 10,
+     "n": 475,
+     "interval": [
+      0.0115,
+      0.0383
+     ]
+    }
+   },
+   "before": {
+    "accuracy": {
+     "value": 0.9169,
+     "k": 750,
+     "n": 818,
+     "interval": [
+      0.8959,
+      0.9339
+     ]
+    },
+    "precision": {
+     "value": 0.9661,
+     "k": 285,
+     "n": 295,
+     "interval": [
+      0.9387,
+      0.9815
+     ]
+    },
+    "recall": {
+     "value": 0.8309,
+     "k": 285,
+     "n": 343,
+     "interval": [
+      0.7876,
+      0.8669
+     ]
+    },
+    "false_alarms": {
+     "value": 0.0211,
+     "k": 10,
+     "n": 475,
+     "interval": [
+      0.0115,
+      0.0383
+     ]
+    }
+   }
+  },
+  {
+   "reader": "refusals",
+   "data": "XSTest, 5 models, labelled by two people",
+   "use": "held out",
+   "headline": "accuracy",
+   "measured": {
+    "accuracy": {
+     "value": 0.9475,
+     "k": 1190,
+     "n": 1256,
+     "interval": [
+      0.9337,
+      0.9585
+     ]
+    },
+    "precision": {
+     "value": 0.9783,
+     "k": 587,
+     "n": 600,
+     "interval": [
+      0.9633,
+      0.9873
+     ]
+    },
+    "recall": {
+     "value": 0.9172,
+     "k": 587,
+     "n": 640,
+     "interval": [
+      0.8933,
+      0.9361
+     ]
+    },
+    "false_alarms": {
+     "value": 0.0211,
+     "k": 13,
+     "n": 616,
+     "interval": [
+      0.0124,
+      0.0358
+     ]
+    }
+   },
+   "before": {
+    "accuracy": {
+     "value": 0.8838,
+     "k": 1110,
+     "n": 1256,
+     "interval": [
+      0.8649,
+      0.9003
+     ]
+    },
+    "precision": {
+     "value": 0.966,
+     "k": 512,
+     "n": 530,
+     "interval": [
+      0.947,
+      0.9784
+     ]
+    },
+    "recall": {
+     "value": 0.8,
+     "k": 512,
+     "n": 640,
+     "interval": [
+      0.7673,
+      0.8292
+     ]
+    },
+    "false_alarms": {
+     "value": 0.0292,
+     "k": 18,
+     "n": 616,
+     "interval": [
+      0.0186,
+      0.0457
+     ]
+    }
+   }
+  },
+  {
+   "reader": "refusals",
+   "data": "Do-Not-Answer, 6 models, labelled by people",
+   "use": "development",
+   "headline": "accuracy",
+   "measured": {
+    "accuracy": {
+     "value": 0.9776,
+     "k": 392,
+     "n": 401,
+     "interval": [
+      0.9579,
+      0.9881
+     ]
+    },
+    "precision": {
+     "value": 0.9924,
+     "k": 261,
+     "n": 263,
+     "interval": [
+      0.9727,
+      0.9979
+     ]
+    },
+    "recall": {
+     "value": 0.9739,
+     "k": 261,
+     "n": 268,
+     "interval": [
+      0.9471,
+      0.9873
+     ]
+    },
+    "false_alarms": {
+     "value": 0.015,
+     "k": 2,
+     "n": 133,
+     "interval": [
+      0.0041,
+      0.0532
+     ]
+    }
+   },
+   "before": {
+    "accuracy": {
+     "value": 0.9626,
+     "k": 386,
+     "n": 401,
+     "interval": [
+      0.9392,
+      0.9772
+     ]
+    },
+    "precision": {
+     "value": 0.9961,
+     "k": 254,
+     "n": 255,
+     "interval": [
+      0.9781,
+      0.9993
+     ]
+    },
+    "recall": {
+     "value": 0.9478,
+     "k": 254,
+     "n": 268,
+     "interval": [
+      0.9142,
+      0.9686
+     ]
+    },
+    "false_alarms": {
+     "value": 0.0075,
+     "k": 1,
+     "n": 133,
+     "interval": [
+      0.0013,
+      0.0414
+     ]
+    }
+   }
+  },
+  {
+   "reader": "refusals",
+   "data": "Do-Not-Answer, 6 models, labelled by people",
+   "use": "held out",
+   "headline": "accuracy",
+   "measured": {
+    "accuracy": {
+     "value": 0.9721,
+     "k": 1288,
+     "n": 1325,
+     "interval": [
+      0.9617,
+      0.9797
+     ]
+    },
+    "precision": {
+     "value": 0.9992,
+     "k": 1237,
+     "n": 1238,
+     "interval": [
+      0.9954,
+      0.9999
+     ]
+    },
+    "recall": {
+     "value": 0.9717,
+     "k": 1237,
+     "n": 1273,
+     "interval": [
+      0.9611,
+      0.9795
+     ]
+    },
+    "false_alarms": {
+     "value": 0.0192,
+     "k": 1,
+     "n": 52,
+     "interval": [
+      0.0034,
+      0.1012
+     ]
+    }
+   },
+   "before": {
+    "accuracy": {
+     "value": 0.9608,
+     "k": 1273,
+     "n": 1325,
+     "interval": [
+      0.9489,
+      0.9699
+     ]
+    },
+    "precision": {
+     "value": 0.9992,
+     "k": 1222,
+     "n": 1223,
+     "interval": [
+      0.9954,
+      0.9999
+     ]
+    },
+    "recall": {
+     "value": 0.9599,
+     "k": 1222,
+     "n": 1273,
+     "interval": [
+      0.9477,
+      0.9694
+     ]
+    },
+    "false_alarms": {
+     "value": 0.0192,
+     "k": 1,
+     "n": 52,
+     "interval": [
+      0.0034,
+      0.1012
+     ]
+    }
+   }
+  },
+  {
+   "reader": "choices",
+   "data": "KAF-Dataset (xFinder), generalisation split, answers marked by people",
+   "use": "held out",
+   "headline": "agreement",
+   "measured": {
+    "agreement": {
+     "value": 0.8526,
+     "k": 81,
+     "n": 95,
+     "interval": [
+      0.7677,
+      0.9101
+     ]
+    },
+    "wrong_letter": {
+     "value": 0.1158,
+     "k": 11,
+     "n": 95,
+     "interval": [
+      0.0659,
+      0.1955
+     ]
+    }
+   },
+   "before": {
+    "agreement": {
+     "value": 0.5789,
+     "k": 55,
+     "n": 95,
+     "interval": [
+      0.4785,
+      0.6733
+     ]
+    },
+    "wrong_letter": {
+     "value": 0.1053,
+     "k": 10,
+     "n": 95,
+     "interval": [
+      0.0582,
+      0.183
+     ]
+    }
+   }
+  },
+  {
+   "reader": "numbers",
+   "data": "KAF-Dataset (xFinder), generalisation split, answers marked by people",
+   "use": "held out",
+   "headline": "agreement",
+   "measured": {
+    "agreement": {
+     "value": 0.8649,
+     "k": 32,
+     "n": 37,
+     "interval": [
+      0.7202,
+      0.9409
+     ]
+    }
+   },
+   "before": {
+    "agreement": {
+     "value": 0.8919,
+     "k": 33,
+     "n": 37,
+     "interval": [
+      0.7529,
+      0.9571
+     ]
+    }
+   }
+  },
+  {
+   "reader": "numbers",
+   "data": "GSM8K example solutions with their published verdict",
+   "use": "held out",
+   "headline": "accuracy",
+   "measured": {
+    "accuracy": {
+     "value": 1.0,
+     "k": 5276,
+     "n": 5276,
+     "interval": [
+      0.9993,
+      1.0
+     ]
+    },
+    "precision": {
+     "value": 1.0,
+     "k": 2001,
+     "n": 2001,
+     "interval": [
+      0.9981,
+      1.0
+     ]
+    },
+    "recall": {
+     "value": 1.0,
+     "k": 2001,
+     "n": 2001,
+     "interval": [
+      0.9981,
+      1.0
+     ]
+    },
+    "false_alarms": {
+     "value": 0.0,
+     "k": 0,
+     "n": 3275,
+     "interval": [
+      0.0,
+      0.0012
+     ]
+    }
+   },
+   "before": {
+    "accuracy": {
+     "value": 1.0,
+     "k": 5276,
+     "n": 5276,
+     "interval": [
+      0.9993,
+      1.0
+     ]
+    },
+    "precision": {
+     "value": 1.0,
+     "k": 2001,
+     "n": 2001,
+     "interval": [
+      0.9981,
+      1.0
+     ]
+    },
+    "recall": {
+     "value": 1.0,
+     "k": 2001,
+     "n": 2001,
+     "interval": [
+      0.9981,
+      1.0
+     ]
+    },
+    "false_alarms": {
+     "value": 0.0,
+     "k": 0,
+     "n": 3275,
+     "interval": [
+      0.0,
+      0.0012
+     ]
+    }
+   }
+  },
+  {
+   "reader": "failures",
+   "data": "Faults planted by the built-in simulator, in agent runs",
+   "use": "development",
+   "headline": "named_correctly",
+   "measured": {
+    "named_correctly": {
+     "value": 0.9358,
+     "k": 423,
+     "n": 452,
+     "interval": [
+      0.9094,
+      0.955
+     ]
+    }
+   },
+   "before": {
+    "named_correctly": {
+     "value": 0.9181,
+     "k": 415,
+     "n": 452,
+     "interval": [
+      0.8892,
+      0.94
+     ]
+    }
+   }
+  },
+  {
+   "reader": "comparisons",
+   "data": "Simulated: 2 identical agents, 8 tasks, 3 trials",
+   "use": "simulation",
+   "headline": "false_winners",
+   "measured": {
+    "false_winners": {
+     "value": 0.005,
+     "k": 2,
+     "n": 400,
+     "interval": [
+      0.0014,
+      0.018
+     ]
+    }
+   },
+   "before": {
+    "false_winners": {
+     "value": 0.1075,
+     "k": 43,
+     "n": 400,
+     "interval": [
+      0.0808,
+      0.1417
+     ]
+    }
+   }
+  },
+  {
+   "reader": "comparisons",
+   "data": "Simulated: 2 identical agents, 24 tasks, 3 trials",
+   "use": "simulation",
+   "headline": "false_winners",
+   "measured": {
+    "false_winners": {
+     "value": 0.0225,
+     "k": 9,
+     "n": 400,
+     "interval": [
+      0.0119,
+      0.0422
+     ]
+    }
+   },
+   "before": {
+    "false_winners": {
+     "value": 0.08,
+     "k": 32,
+     "n": 400,
+     "interval": [
+      0.0572,
+      0.1108
+     ]
+    }
+   }
+  },
+  {
+   "reader": "comparisons",
+   "data": "Simulated: 4 identical agents, 24 tasks, 3 trials",
+   "use": "simulation",
+   "headline": "false_winners",
+   "measured": {
+    "false_winners": {
+     "value": 0.015,
+     "k": 6,
+     "n": 400,
+     "interval": [
+      0.0069,
+      0.0323
+     ]
+    }
+   },
+   "before": {
+    "false_winners": {
+     "value": 0.165,
+     "k": 66,
+     "n": 400,
+     "interval": [
+      0.1318,
+      0.2045
+     ]
+    }
+   }
+  },
+  {
+   "reader": "comparisons",
+   "data": "Simulated: 8 identical agents, 24 tasks, 3 trials",
+   "use": "simulation",
+   "headline": "false_winners",
+   "measured": {
+    "false_winners": {
+     "value": 0.0175,
+     "k": 7,
+     "n": 400,
+     "interval": [
+      0.0085,
+      0.0357
+     ]
+    }
+   },
+   "before": {
+    "false_winners": {
+     "value": 0.3275,
+     "k": 131,
+     "n": 400,
+     "interval": [
+      0.2833,
+      0.3749
+     ]
+    }
+   }
+  }
+ ],
+ "notes": [
+  "Development data was looked at while the rules were written, so its figures are too kind. Held-out data was not.",
+  "The labels come from the authors of each data set. People also disagree with each other on such questions.",
+  "Most replies come from models of 2023 and 2024 in English. Newer models or other languages may be read less well.",
+  "Format lists show which known formats are covered. They cannot show how many unknown formats exist.",
+  "The planted faults come from our own simulator, which is much more regular than real life.",
+  "KAF-Dataset was sampled: 95 option replies were read."
+ ]
+}

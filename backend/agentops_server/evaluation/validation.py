@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import stats
+from ..lab.metrics import settle, sign_flip_p
 from ..models import Evaluation, Evaluator, EvaluatorVersion, HumanReview, Run
 
 ENOUGH_PAIRS = 30
@@ -76,7 +77,10 @@ def validate_evaluator(db: Session, evaluator: Evaluator) -> dict[str, Any]:
     for before, after in zip(versions, versions[1:], strict=False):
         result = stats.paired_difference(scores[before.id], scores[after.id])
         if result:
-            changes.append({"from": before.number, "to": after.number, **result})
+            shared_runs = sorted(scores[before.id].keys() & scores[after.id].keys())
+            p = sign_flip_p([scores[after.id][k] - scores[before.id][k] for k in shared_runs])
+            changes.append({"from": before.number, "to": after.number, **result, "p": p})
+    settle(changes)
 
     raters = sorted({r for v in humans.values() for r in v})
     between = []

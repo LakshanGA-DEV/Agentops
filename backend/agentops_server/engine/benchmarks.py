@@ -18,7 +18,7 @@ from ..adapters.synthetic import rng_for
 from ..db import session_scope, utcnow
 from ..errors import bad_request, not_found
 from ..jobs import emit, notify
-from ..lab.metrics import rate_interval
+from ..lab.metrics import rate_interval, settle, sign_flip_p
 from ..models import (
     Agent,
     AgentVersion,
@@ -342,6 +342,13 @@ def config_changes(baseline: dict[str, Any], other: dict[str, Any]) -> list[dict
     ]
 
 
+def describe(comparison: dict[str, Any]) -> str:
+    if comparison["distinguishable"]:
+        leader = comparison["candidate"] if comparison["difference"] > 0 else comparison["baseline"]
+        return f"{leader} did better on these tasks. The difference is unlikely to be chance."
+    return "The evidence does not separate these two on these tasks."
+
+
 def benchmark_results(db: Session, benchmark: Benchmark) -> dict[str, Any]:
     configs = list(
         db.scalars(
@@ -398,7 +405,12 @@ def benchmark_results(db: Session, benchmark: Benchmark) -> dict[str, Any]:
     for i in range(1, len(configs)):
         diff = stats.paired_difference(case_rates[0], case_rates[i], seed=benchmark.seed)
         if diff:
-            comparisons.append({"baseline": configs[0].label, "candidate": configs[i].label, **diff})
+            shared = sorted(case_rates[0].keys() & case_rates[i].keys())
+            p = sign_flip_p([case_rates[i][k] - case_rates[0][k] for k in shared], seed=benchmark.seed)
+            comparisons.append({"baseline": configs[0].label, "candidate": configs[i].label, **diff, "p": p})
+    settle(comparisons)
+    for c in comparisons:
+        c["conclusion"] = describe(c)
 
     by_category: dict[str, dict[str, list[bool]]] = defaultdict(lambda: defaultdict(list))
     labels = {c.id: c.label for c in configs}
@@ -422,6 +434,7 @@ def benchmark_results(db: Session, benchmark: Benchmark) -> dict[str, Any]:
             "A benchmark measures the whole agent. A failure can come from the model, the prompt, a tool or the "
             "infrastructure, so it is not a verdict on the model. When several settings differ, the effect of each "
             "one cannot be separated.",
-            "Comparisons are not corrected for multiple testing. Treat them as exploratory.",
+            "A difference counts only if its 95% interval excludes zero and a sign-flip test agrees after Holm's "
+            "correction for the number of comparisons.",
         ],
     }
