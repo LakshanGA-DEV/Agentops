@@ -51,7 +51,8 @@ def _choice(
         raise ValueError("the answer is not one of the options")
     listed = "\n".join(f"{a}. {o}" for a, o in zip(letters, options, strict=True))
     return _case(key, category, f"{question}\n{listed}{PICK}", letters[answer],
-                 {"method": "choice", "letters": letters, "marker_answer": True}, **variables)  # fmt: skip
+                 {"method": "choice", "letters": letters, "marker_answer": True,
+                  "options": dict(zip(letters, options, strict=True))}, **variables)  # fmt: skip
 
 
 def _gsm8k(i: int, r: dict[str, Any]) -> dict[str, Any]:

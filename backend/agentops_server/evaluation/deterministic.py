@@ -12,6 +12,7 @@ from pydantic import Field, field_validator
 
 from .. import schemas
 from ..redaction import REGEX_TIMEOUT, compile_custom
+from . import figures
 from .base import EvalContext, EvalResult, Evaluator, StrictConfig, register
 
 
@@ -430,11 +431,14 @@ class TaskAssertions(Evaluator):
 class Grounded(Evaluator):
     type = "grounded_figures"
     title = "Grounded figures"
-    description = "Every number and ID in the output must appear in the input or in a tool result."
+    description = (
+        "Every number, time and ID in the output must appear in the input or in a tool result. Reads 6 PM as 18:00, "
+        "eight as 8 and 12.5 as a rounded 12.4987."
+    )
 
     def evaluate(self, ctx: EvalContext, config: StrictConfig) -> EvalResult:
         unsupported = unsupported_figures(ctx.input, ctx.output, [c["output"] for c in ctx.tool_calls])
-        total = len(_figures(as_text(ctx.output or "")))
+        total = len({f.text for _, f in figures.find(as_text(ctx.output or ""))})
         if not total:
             return EvalResult.skipped("The output contains no numbers or IDs")
         return EvalResult(
@@ -460,8 +464,6 @@ def _figures(text: str) -> set[str]:
 
 
 def unsupported_figures(task: Any, output: Any, sources: list[Any]) -> list[str]:
-    known = _figures(as_text(task or ""))
-    for source in sources:
-        if source is not None:
-            known |= _figures(as_text(source))
-    return sorted(_figures(as_text(output or "")) - known)
+    """Figures in the output that neither the task nor a source contains, as they were written, in order."""
+    given = [as_text(v) for v in (task, *sources) if v is not None]
+    return list(dict.fromkeys(f.text for _, f in figures.unsupported(as_text(output or ""), given)))
