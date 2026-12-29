@@ -97,6 +97,9 @@ TAXONOMY: dict[str, dict[str, str]] = {
     },
 }
 PRIORITY = list(TAXONOMY)
+# Working on the wrong item comes before the tool error it often leads to.
+PRIORITY.remove("context_failure")
+PRIORITY.insert(PRIORITY.index("tool_execution_failure"), "context_failure")
 TERMINATION_ERRORS = {
     "provider_server",
     "provider_network",
@@ -222,6 +225,7 @@ def classify(
 
     if failed:
         named = _ids(run.input)
+        answered = bool(_figures(as_text(run.output or "")))  # giving up early names nothing
         for span in tools:
             touched = _ids(span.input)
             sources = set().union(*[_ids(t.output) for t in tools if t.sequence < span.sequence] or [set()])
@@ -237,6 +241,20 @@ def classify(
                     )
                 )
                 break
+        else:
+            called = set().union(*[_ids(s.input) for s in tools] or [set()])
+            seen_ids = called.union(*[_ids(s.output) for s in tools] or [set()])
+            ignored = named - seen_ids
+            if called and ignored and (answered or any(s.status == "error" for s in tools)):
+                findings.append(
+                    Finding(
+                        "context_failure",
+                        "heuristic",
+                        f"The task names {', '.join(sorted(ignored))}, but no call used it",
+                        tools[0].span_id,
+                        tools[0].name,
+                    )
+                )
 
         broken = [e for e in evaluations if e.status == "scored" and e.passed is False]
         schema = [e for e in broken if "JSON" in e.explanation or "schema" in e.criteria.lower()]
@@ -253,6 +271,8 @@ def classify(
                         f"No source in the trace for: {', '.join(loose[:6])}",
                     )
                 )
+            elif answered and (contradicted := _contradicted(run, tools)):
+                findings.append(Finding("unsupported_claim", "heuristic", contradicted))
         done = [s.name for s in tools if s.status == "ok"]
         missing = [t for t in expected or [] if t not in done]
         if run.error_type in {"max_steps", "empty_output"}:
@@ -265,6 +285,22 @@ def classify(
 
     findings.sort(key=lambda f: (f.recovered, PRIORITY.index(f.category)))
     return findings
+
+
+_STATE_FIELDS = ("status", "state", "decision", "result", "outcome")
+
+
+def _contradicted(run: Run, tools: Sequence[Span]) -> str:
+    """The task asks for a state, a tool gave it in one word, and the answer does not contain that word."""
+    task, answer = as_text(run.input or "").casefold(), as_text(run.output or "").casefold()
+    for span in tools:
+        if span.status != "ok" or not isinstance(span.output, dict):
+            continue
+        for name in _STATE_FIELDS:
+            value = span.output.get(name)
+            if isinstance(value, str) and value.isalpha() and name in task and value.casefold() not in answer:
+                return f"'{span.name}' reported the {name} '{value}', and the answer does not say so"
+    return ""
 
 
 def _shares_words(run: Run) -> bool:

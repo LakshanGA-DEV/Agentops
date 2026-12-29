@@ -205,7 +205,7 @@ def test_classifier_recovers_injected_faults(ready):
             else:
                 misses[(truth, run.primary_failure)] += 1
     assert total > 100
-    assert hits / total > 0.85, misses
+    assert hits / total > 0.95, misses
 
 
 # ---------------------------------------------------------------- experiments

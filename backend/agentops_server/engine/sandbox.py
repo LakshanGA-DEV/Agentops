@@ -174,6 +174,8 @@ def _transfer(world: World, a: dict[str, Any]) -> Any:
     source, target, amount = a["from_account"], a["to_account"], a["amount"]
     balance = _lookup(world, "accounts", source, "Account")
     _lookup(world, "accounts", target, "Account")
+    if source == target:
+        raise ToolError("The two accounts must be different")
     if amount <= 0:
         raise ToolError("The amount must be positive")
     if amount > balance:
