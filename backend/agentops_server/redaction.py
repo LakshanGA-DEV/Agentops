@@ -10,51 +10,11 @@ from typing import Any
 
 import regex
 
+from .secret_patterns import hide_cards, hide_phones, hide_secrets, is_secret_name
+
 REGEX_TIMEOUT = 0.25
 
-_SENSITIVE_KEY = regex.compile(
-    r"^(.*[_\-.])?(password|passwd|passphrase|secret|api[_-]?key|apikey|authorization|auth[_-]?token|access[_-]?token"
-    r"|refresh[_-]?token|session[_-]?token|id[_-]?token|private[_-]?key|client[_-]?secret|cookie|set-cookie|token"
-    r"|credentials?|pwd|secret[_-]?key|secret[_-]?access[_-]?key)$",
-    regex.IGNORECASE,
-)
-
-_SECRET_PATTERNS: list[tuple[str, Any]] = [
-    (
-        "private_key",
-        regex.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", regex.DOTALL),
-    ),
-    ("anthropic_key", regex.compile(r"\bsk-ant-[A-Za-z0-9_\-]{16,}")),
-    ("openai_key", regex.compile(r"\bsk-(?:proj-|svcacct-)?[A-Za-z0-9_\-]{20,}")),
-    ("google_key", regex.compile(r"\bAIza[A-Za-z0-9_\-]{30,}")),
-    ("github_token", regex.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})")),
-    ("aws_key", regex.compile(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b")),
-    ("slack_token", regex.compile(r"\bxox[abprs]-[A-Za-z0-9\-]{10,}")),
-    ("agentops_key", regex.compile(r"\baok_[A-Za-z0-9_\-]{20,}")),
-    ("jwt", regex.compile(r"\beyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{5,}")),
-    ("bearer", regex.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/\-]{16,}=*")),
-    ("url_password", regex.compile(r"(?<=://[^/\s:@]{1,64}:)[^/\s@]{3,}(?=@)")),
-]
-_PII_PATTERNS: dict[str, Any] = {
-    "email": regex.compile(r"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b"),
-    "phone": regex.compile(r"(?<![\w.])\+?\d{1,3}[\s\-]?\(?\d{3,5}\)?[\s\-]?\d{3}[\s\-]?\d{3,4}(?![\w.])"),
-}
-_CARD = regex.compile(r"\b(?:\d[ \-]?){12,18}\d\b")
-
-
-def _is_secret_key(key: str) -> bool:
-    """Match field names in snake, kebab and camel case: db_password, x-api-key, userPassword."""
-    return bool(_SENSITIVE_KEY.match(regex.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", key)))
-
-
-def _luhn(digits: str) -> bool:
-    total = 0
-    for i, ch in enumerate(reversed(digits)):
-        n = int(ch)
-        if i % 2:
-            n = n * 2 - 9 if n > 4 else n * 2
-        total += n
-    return total % 10 == 0
+_EMAIL = regex.compile(r"\b[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.\-]{1,253}\.[A-Za-z]{2,}\b")
 
 
 def compile_custom(pattern: str) -> Any:
@@ -69,16 +29,13 @@ def compile_custom(pattern: str) -> Any:
 
 def redact_text(text: str, rules: dict[str, Any] | None = None) -> str:
     rules = rules or {}
-    for name, pattern in _SECRET_PATTERNS:
-        text = pattern.sub(f"[REDACTED:{name}]", text)
+    text = hide_secrets(text)
     if rules.get("cards", True):
-        text = _CARD.sub(
-            lambda m: "[REDACTED:card]" if _luhn(regex.sub(r"\D", "", m.group())) else m.group(),
-            text,
-        )
-    for name, pattern in _PII_PATTERNS.items():
-        if rules.get(name + "s", False):
-            text = pattern.sub(f"[REDACTED:{name}]", text)
+        text = hide_cards(text)
+    if rules.get("emails", False):
+        text = _EMAIL.sub("[REDACTED:email]", text)
+    if rules.get("phones", False):
+        text = hide_phones(text)
     for raw in rules.get("custom_patterns", []) or []:
         try:
             text = regex.sub(raw, "[REDACTED:custom]", text, timeout=REGEX_TIMEOUT)
@@ -97,7 +54,7 @@ def redact(value: Any, rules: dict[str, Any] | None = None, _depth: int = 0) -> 
     if isinstance(value, dict):
         out = {}
         for key, item in value.items():
-            if isinstance(key, str) and _is_secret_key(key) and item not in (None, "", [], {}):
+            if isinstance(key, str) and is_secret_name(key) and item not in (None, "", [], {}):
                 out[key] = "[REDACTED:field]"
             else:
                 out[str(key)] = redact(item, rules, _depth + 1)

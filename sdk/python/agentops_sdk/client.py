@@ -12,7 +12,6 @@ import json
 import logging
 import os
 import random
-import re
 import secrets
 import threading
 import time
@@ -25,6 +24,8 @@ from contextvars import ContextVar
 from datetime import datetime, timezone
 from typing import Any
 
+from .secret_patterns import hide_secrets, is_secret_name
+
 log = logging.getLogger("agentops_sdk")
 SCHEMA_VERSION = "1.0"
 BATCH = 200
@@ -32,33 +33,19 @@ BATCH = 200
 _current_run: ContextVar[Run | None] = ContextVar("agentops_run", default=None)
 _current_span: ContextVar[Span | None] = ContextVar("agentops_span", default=None)
 
+
 # The server redacts too. Doing it here as well keeps secrets from ever leaving this process.
-_SECRET = re.compile(
-    r"\bsk-[A-Za-z0-9_\-]{20,}|\bAIza[\w\-]{30,}|\bgh[pousr]_[A-Za-z0-9]{30,}|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b"
-    r"|\baok_[\w\-]{20,}|(?i:\bbearer\s+[\w.~+/\-]{16,}=*)"
-)
-_SECRET_KEY = re.compile(
-    r"^(.*[_\-.])?(password|passwd|secret|api[_-]?key|authorization|access[_-]?token|refresh[_-]?token|private[_-]?key"
-    r"|client[_-]?secret|cookie|token|pwd|secret[_-]?key|secret[_-]?access[_-]?key)$",
-    re.IGNORECASE,
-)
-
-
-def _is_secret_key(key: str) -> bool:
-    return bool(_SECRET_KEY.match(re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", key)))
-
-
 def redact(value: Any, depth: int = 0) -> Any:
     """Copy a value into plain JSON types, with recognisable secrets removed."""
     if depth > 30:
         return "[TRUNCATED]"
     if isinstance(value, str):
-        return _SECRET.sub("[REDACTED]", value)
+        return hide_secrets(value, "[REDACTED]")
     if value is None or isinstance(value, (bool, int, float)):
         return value
     if isinstance(value, dict):
         return {
-            str(k): "[REDACTED]" if isinstance(k, str) and _is_secret_key(k) and v else redact(v, depth + 1)
+            str(k): "[REDACTED]" if isinstance(k, str) and is_secret_name(k) and v else redact(v, depth + 1)
             for k, v in value.items()
         }
     if isinstance(value, (list, tuple, set, frozenset)):
