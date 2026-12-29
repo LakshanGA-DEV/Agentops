@@ -102,7 +102,7 @@ _SPECIAL: list[tuple[str, str]] = [
     ("webhook_url",
      r"https://(?:hooks\.slack\.com/(?:services|workflows|triggers)/|discord(?:app)?\.com/api/webhooks/)[\w+/-]{20,}"),
     ("sensitive_url", r"(?<=://)[a-f0-9]{8}:[a-f0-9]{8}(?=@)"),
-    ("bearer", r"(?i:\b(?:bearer|basic|token)\s+)(?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/\-]{16,}=*"),
+    ("bearer", r"(?i:\bbearer\s+|\b(?:basic|token)\s+(?=[A-Za-z0-9._~+/=-]*\d))[A-Za-z0-9._~+/\-]{16,}=*"),
     ("curl_user",
      r"(?:(?<=\s-u\s)|(?<=\s--user\s)|(?<=\s-u)|(?<=\s--user=))[\"']?[^\s\"':$]{1,80}:[^\s\"'$]{3,}[\"']?"),
     ("url_password",
@@ -169,14 +169,16 @@ def _is_value(match: re.Match[str]) -> bool:
     return len(value) >= 24 and _varied(value) and not re.search(r"[_.]", value) and (quoted or value.islower())
 
 
-# Ordinary text has no long run of key characters with a digit in it, so most patterns never have to run.
+# In ordinary text the long runs of key characters are words, so most patterns never have to run.
 _RUN = re.compile(rf"{_BODY}{{15,}}")
+_PLAIN_WORDS = re.compile(r"[A-Za-z]?[a-z]+(?:[\-/.][A-Za-z]?[a-z]+)*[.\-=/~+]*")
 _NEEDS: dict[str, tuple[str, ...]] = {
     "private_key": ("PRIVATE KEY",),
     "curl_user": (" -u", " --user"),
     "url_password": ("://",),
     "sensitive_url": ("://",),
     "webhook_url": ("https://hooks.", "https://discord"),
+    "bearer": ("earer ", "EARER ", "asic ", "ASIC ", "oken ", "OKEN "),
 }
 _WORDS = ("pass", "pwd", "secret", "key", "token", "credential", "client")
 
@@ -185,7 +187,7 @@ def hide_secrets(text: str, label: str = "[REDACTED:{}]") -> str:
     """Replace every recognised secret. Names and surrounding text stay, so the result is still readable."""
     if len(text) < 8:
         return text
-    long_runs = any(any(c.isdigit() for c in run) for run in _RUN.findall(text))
+    long_runs = any(not _PLAIN_WORDS.fullmatch(run) for run in _RUN.findall(text))
     for name, pattern in SECRET_PATTERNS:
         needs = _NEEDS.get(name)
         if not (any(n in text for n in needs) if needs else long_runs):
