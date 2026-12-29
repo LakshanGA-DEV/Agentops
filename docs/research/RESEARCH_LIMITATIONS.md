@@ -8,9 +8,11 @@
 
 **The translations have no native review.** Differences between languages may come from our texts instead of the model.
 
-**Refusals are found by phrases.** Unusual wording is misread. For a real safety study, people have to read the answers.
+**Refusals are found by phrases.** On 2,581 unseen replies that people had labelled, 95% to 97% were read right. Those models are from 2023 and 2024 and wrote English. Unusual wording is misread. For a real safety study, people have to read the answers.
 
-**Failure types come from rules.** Rules name a likely cause with evidence. They were not compared with human labels, so their accuracy is unknown.
+**Failure types come from rules.** Rules name a likely cause with evidence. On faults that our own simulator planted, 94% were named right, but those are more regular than real ones. They were not compared with human labels, so their accuracy on real agents is unknown.
+
+**Invented figures are only partly found.** The check looks at numbers, times and IDs. On unseen answers, 81% of its flags were right, and it noticed 47% of the answers with invented details. It cannot see an invented name or claim.
 
 **The attack suite is short and fixed.** 16 known attacks say nothing about new or adaptive ones.
 

@@ -16,6 +16,10 @@ Each flow is a browser test in `frontend/tests/e2e`, unless noted.
 | Go-ahead for cost | A model without a price cannot start until a person agrees | `demo.spec.ts` |
 | Team | Invite, join, a viewer cannot change anything | `workflows.spec.ts`, team |
 | SDK | Create a key, send events twice, one run appears, revoke the key | `workflows.spec.ts`, SDK |
+| Accuracy | Read what was measured, then try a check on a text | `quality.spec.ts` |
+| Quality gate | Set a limit, see a pass and a fail, copy the command | `quality.spec.ts` |
+| Learn from a mistake | Two runs side by side, then the failed one becomes a test case | `quality.spec.ts` |
+| Help | Search the guide, jump to a page by its name, hide the first steps | `quality.spec.ts` |
 
 ```mermaid
 flowchart LR

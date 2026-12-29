@@ -23,3 +23,7 @@
 **ADR-011: The browser talks only to the web app.** Next.js forwards `/api`. The cookie stays first-party, and there is no CORS set-up. The cost: the API's address is fixed at build time.
 
 **ADR-012: Migrations only add.** Migration 0002 adds tables and columns. A test upgrades a filled database and compares it. That test found that SQLite's way of changing tables could delete dependent rows. Foreign keys are now off during migrations and checked afterwards.
+
+**ADR-013: Three answers, not two.** The quality gate says passed, failed or not enough evidence. A gate that turns uncertainty into a pass hides problems, and one that turns it into a fail blocks good changes by chance.
+
+**ADR-014: Fewer false alarms for invented figures.** The check flags a figure only when it is clearly in neither the task nor a tool result. On unseen data 81% of its flags are right, up from 32%, and it finds 47% of the answers with invented details, down from 61%. A check that is usually wrong is soon ignored.

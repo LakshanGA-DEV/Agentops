@@ -2,7 +2,7 @@
 
 The reference image sets the look: near-black background, a red planet glowing in the top right corner, a thin frame from red to gold, gold for actions, and one colour for each kind of figure. The new screens use the same parts, so none of them looks added later.
 
-![Reference look, implemented](screenshots/01-overview.webp)
+![Reference look, implemented](screenshots/overview.webp)
 
 All values are in `frontend/src/app/globals.css`.
 

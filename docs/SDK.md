@@ -44,7 +44,7 @@ def summarise(text: str) -> str: ...
 |---|---|---|
 | `enabled` | `True` | `False` records nothing |
 | `capture_payloads` | `True` | `False` sends only types and sizes of inputs and outputs |
-| `redactor` | built in | Your own function that removes private data before anything leaves the process |
+| `redactor` | built in | Your own function that removes private data before anything leaves the process. The built-in one uses the same patterns as the server. |
 | `flush_interval` | 1 s | Events are sent in the background |
 | `max_queue` | 10,000 | When full, the oldest events are dropped and counted in `client.dropped` |
 | `max_retries`, `timeout` | 5, 10 s | For each request |
@@ -78,6 +78,28 @@ except ApprovalDenied as reason:
 ```
 
 This waits for the answer (one hour by default). A rejection, a timeout, a missing key or an unreachable server all raise `ApprovalDenied`. Without a clear yes, nothing runs.
+
+## Quality gate
+
+The package also has a command for a build pipeline. The API key needs the `read` scope, and `run` for `--rerun`.
+
+```bash
+python -m agentops_sdk gate BENCHMARK_ID --min-success 0.8                  # check stored results
+python -m agentops_sdk gate BENCHMARK_ID --rerun --allowed-drop 0.05       # repeat with the current agents, then compare
+```
+
+| Option | Meaning |
+|---|---|
+| `--min-success 0.8` | Lowest accepted success rate |
+| `--max-error-rate 0.05` | Largest accepted share of runs that end in an error |
+| `--max-p95-ms 5000` | Longest accepted P95 of the run time |
+| `--max-cost 0.01` | Highest accepted average cost of one run, in US dollars |
+| `--baseline ID`, `--allowed-drop 0.05` | Must not be clearly worse than another benchmark of the same dataset version |
+| `--configuration LABEL` | Check one agent only |
+| `--allow-unsure` | End with 0 when the evidence is not enough |
+| `--timeout 1800`, `--json` | Longest wait in seconds, machine-readable output |
+
+It ends with 0 for a pass, 1 for a fail, 2 when the evidence is not enough, and 3 when it could not check. The **Quality gate** tab of a benchmark shows the command with your limits filled in. A complete workflow for GitHub: [quality-gate.yml](examples/quality-gate.yml).
 
 ## Other languages
 

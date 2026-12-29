@@ -1,0 +1,30 @@
+# Copy this file to .github/workflows/ in the repository of your agent.
+#
+# It repeats a benchmark with the agents as they are now, and stops the build when they became worse.
+# The runner must be able to reach your AgentOps server: use a public address or a self-hosted runner.
+#
+# Repository secrets:
+#   AGENTOPS_BASE_URL   for example https://agentops.example.com
+#   AGENTOPS_API_KEY    a key that may "read" and "run", from API and SDK, Keys and usage
+# Repository variable:
+#   AGENTOPS_BENCHMARK  the id of the benchmark to repeat, from its address or its Quality gate tab
+name: Agent quality
+
+on: pull_request
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install "git+https://github.com/LakshanGA-DEV/Agentops.git#subdirectory=sdk/python"
+      - run: python -m agentops_sdk gate "$BENCHMARK" --rerun --min-success 0.8 --allowed-drop 0.05
+        env:
+          BENCHMARK: ${{ vars.AGENTOPS_BENCHMARK }}
+          AGENTOPS_BASE_URL: ${{ secrets.AGENTOPS_BASE_URL }}
+          AGENTOPS_API_KEY: ${{ secrets.AGENTOPS_API_KEY }}

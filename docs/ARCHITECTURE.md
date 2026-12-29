@@ -23,12 +23,15 @@ flowchart LR
 | `engine/` | Runs agents (`runtime.py`), records steps (`tracing.py`), runs benchmarks, simulated tools (`sandbox.py`) |
 | `adapters/` | One class for each provider, behind the same request and response types |
 | `evaluation/` | Objective evaluators, judges, code evaluators, and checks of the evaluators themselves |
+| `engine/gate.py`, `engine/align.py` | Quality gate, and two runs side by side |
+| `readers.py`, `accuracy.json` | The checks on the Accuracy page, and their measured results |
+| `evaluation/figures.py`, `lab/reading.py` | Find invented figures, and read options, numbers and refusals in a reply |
 | `reliability.py` | Sorts failures into 13 types and names the evidence |
 | `security_suite.py` | The 16 built-in attack tests, and tests written by users |
 | `stats.py`, `lab/metrics.py` | Intervals, paired comparison, calibration and the other metrics |
 | `lab/` | Model Intelligence Lab: suites, scoring, harness, analysis, public benchmark importers |
 | `ingest.py`, `events.py` | SDK events and OpenTelemetry spans |
-| `redaction.py`, `netguard.py`, `security.py` | Removes secrets before storage, blocks unsafe addresses, passwords, keys and encryption |
+| `redaction.py`, `secret_patterns.py`, `netguard.py`, `security.py` | Removes secrets before storage (the SDK has the same patterns, and a test compares both files), blocks unsafe addresses, passwords, keys and encryption |
 
 ## Life of an agent run
 
@@ -46,7 +49,7 @@ The harness turns a dataset version, a model profile and settings into a *protoc
 
 ## Data
 
-37 tables in `models.py`. Versions of agents, datasets, prompts, evaluators and prices are never changed after creation, so an old result always points to what produced it. Migrations are in `backend/migrations`. The second one added the Model Lab without touching existing rows.
+38 tables in `models.py`. Versions of agents, datasets, prompts, evaluators and prices are never changed after creation, so an old result always points to what produced it. Migrations are in `backend/migrations`. The second one added the Model Lab and the third one your own security tests, without touching existing rows.
 
 ## Limits of this design
 

@@ -27,7 +27,10 @@ State: **V** implemented and verified by tests, **N** implemented but not verifi
 | C1 | Objective evaluators, judges, custom code | V | `evaluation/`. A real judge model: N |
 | C2 | Human review and agreement with evaluators | V | `evaluation/validation.py` |
 | D1 | Paired benchmarks with repeated trials and intervals | V | `engine/benchmarks.py` |
+| D2 | Quality gate on screen and in a build pipeline | V | `engine/gate.py`, `agentops_sdk` command |
+| D3 | Two runs side by side, and a run as a test case | V | `engine/align.py`, `api/quality.py` |
 | E1 | Failure types with evidence | V | `reliability.py` |
+| E2 | Measured accuracy of the automatic checks | V on public data and known formats | `scripts/measure_accuracy.py` |
 | F1 | Security tests with severity and remediation | V | `security_suite.py` |
 | G1 | Cost from versioned prices, unknown stays unknown | V | `pricing.py` |
 | H1 | Dataset versions, import, export, validation | V | `datasets.py` |

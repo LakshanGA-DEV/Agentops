@@ -69,7 +69,7 @@ CAPABILITIES: dict[str, dict[str, Any]] = {
 }
 
 LICENSE = "MIT, part of this repository"
-AUTHORED = "Written or generated for this project by its authors, with AI assistance. No outside dataset was copied."
+AUTHORED = "Written or generated for this project by its author. No outside dataset was copied."
 BASE_LIMITS = [
     "Small and synthetic: useful for checking the pipeline and spotting large problems, not for ranking models.",
     "The questions are public in this repository, so a future model may have seen them.",

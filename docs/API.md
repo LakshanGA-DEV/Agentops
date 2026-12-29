@@ -1,6 +1,6 @@
 # API
 
-The complete description of all 152 operations is generated from the code: [`api/openapi.json`](api/openapi.json). A running server shows it at `/api/docs`. The SDK's event format is in [`api/event-schema.json`](api/event-schema.json). CI fails when either file is out of date.
+The complete description of all 162 operations is generated from the code: [`api/openapi.json`](api/openapi.json). A running server shows it at `/api/docs`. The SDK's event format is in [`api/event-schema.json`](api/event-schema.json). CI fails when either file is out of date.
 
 All paths start with `/api/v1`.
 
@@ -40,8 +40,27 @@ curl -b jar http://127.0.0.1:3000/api/v1/auth/me
 | `POST /otlp/v1/traces` | `ingest` | OpenTelemetry traces, JSON or Protobuf |
 | `GET /ingest/runs/{id}` | `read` | The state of a run that you sent |
 | `POST /agent/approvals`, `GET /agent/approvals/{id}` | `approvals` | Ask a person, and read the answer |
+| `GET /ci/benchmarks/{id}` | `read` | State of a benchmark |
+| `POST /ci/benchmarks/{id}/gate` | `read` | Check a benchmark against limits. Nothing is stored. |
+| `POST /ci/benchmarks/{id}/run` | `run` | Repeat a benchmark with the agents as they are now. This can cost money when they use a paid model. |
 
 Every event has its own `event_id`. Sending it again changes nothing, so retrying is safe. Events may arrive out of order.
+
+## Quality gate
+
+```json
+{"min_success": 0.8, "max_latency_p95_ms": 5000, "max_cost_per_run_usd": 0.01, "max_error_rate": 0.05, "baseline_id": "...", "allowed_drop": 0.05}
+```
+
+Every field is optional, but one rule is needed. The answer has a `verdict` for each check, each configuration and the whole benchmark:
+
+| Verdict | Meaning |
+|---|---|
+| `pass` | For success and errors, the whole 95% interval is on the right side of the limit |
+| `fail` | It is not, and the evidence is enough to say so |
+| `insufficient` | The interval contains the limit. It is never counted as a pass. |
+
+The [command line tool](SDK.md#quality-gate) uses these routes.
 
 ## OpenTelemetry
 

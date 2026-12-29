@@ -13,13 +13,13 @@ This describes what the software does. No outside person has audited it.
 
 **Change the secret key:** put the old one in `AGENTOPS_SECRET_KEY_PREVIOUS`, set a new `AGENTOPS_SECRET_KEY`, and restart. Old values stay readable and new ones use the new key. Save each provider key again, then remove the old secret.
 
-Provider keys never reach the browser, exports, logs or traces. Before anything is stored, known formats of keys and tokens are removed from inputs, outputs and errors. Removing email addresses, phone numbers and your own patterns can be turned on in **Settings, Privacy**. Pattern matching cannot find every secret.
+Provider keys never reach the browser, exports, logs or traces. Before anything is stored, known formats of keys and tokens, card numbers, and values with a telling name such as `DB_PASSWORD=...` are removed from inputs, outputs and errors. The SDK does the same before anything leaves your process. Removing email addresses, phone numbers and your own patterns can be turned on in **Settings, Privacy**. On known formats, 91.5% of the keys and 97.3% of the named secrets were found ([accuracy report](reports/ACCURACY_REPORT.md)). Pattern matching cannot find every secret, so do not send secrets on purpose.
 
 ## Access
 
 - The session is an HttpOnly, SameSite cookie. Requests that change something also need the header `X-AgentOps-CSRF: 1`, which another website cannot send.
 - Six roles. The server enforces the table that the Team page shows. A person outside a project gets "not found", so that names do not leak.
-- API keys can send runs, read back their own runs, or ask for approval. They cannot sign in or change settings.
+- API keys can send runs, read back their own runs and benchmark results, ask for approval, or repeat a benchmark. Each of these is a separate scope. They cannot sign in or change settings.
 - Sign-in, ingestion and execution are rate limited. The limits are per process and reset on restart.
 - Sensitive changes are written to the audit history.
 

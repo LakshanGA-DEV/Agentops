@@ -73,9 +73,8 @@ if (!process.env.SKIP_SETUP) {
     const events = [];
     const topics = ["Summarise the findings", "Collect three sources", "Check the citations", "Compare both studies", "Write the abstract"];
     topics.forEach((input, i) => {
-      const run = crypto.randomUUID();
       const at = (ms) => new Date(now - i * 7_200_000 - 60_000 + ms).toISOString();
-      events.push({ run, input, at });
+      events.push({ input, at });
     });
     for (const { input, at } of events) {
       const trace = crypto.randomUUID().replaceAll("-", "");

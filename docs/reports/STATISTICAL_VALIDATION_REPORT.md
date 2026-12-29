@@ -34,13 +34,25 @@ Tasks  Situation                  Used here   Width  Bootstrap  All trials as in
 
 **Weak spot:** with exactly ten tasks and uneven difficulty, coverage is about 91%. Use more tasks.
 
+## How often is a winner declared among identical agents?
+
+`scripts/measure_accuracy.py`, 29 December 2026, 400 simulated benchmarks each, 3 trials:
+
+| Agents | Tasks | Unadjusted intervals, before | Now |
+|---|---|---|---|
+| 2 | 8 | 10.8% | 0.5% |
+| 2 | 24 | 8.0% | 2.2% |
+| 4 | 24 | 16.5% | 1.5% |
+| 8 | 24 | 32.8% | 1.8% |
+
+It should be at most 5%. The first version compared every agent with the baseline and did not correct for the number of comparisons.
+
 ## Methods
 
 | Question | Method |
 |---|---|
 | Success rate | From 10 tasks and 2 trials: bootstrap over tasks. Otherwise Wilson over tasks. |
-| Agent against baseline | Mean difference over shared tasks, bootstrap over tasks |
-| Model against model, robustness, drift | The same, plus a sign-flip test with Holm adjustment for all pairs. A difference counts only when both agree. |
+| Agent against baseline, model against model, robustness, drift | Mean difference over shared tasks, bootstrap over tasks, plus a sign-flip test with Holm adjustment for all comparisons. A difference counts only when both agree. |
 | Repeated success | pass^k, estimated without replacement |
 | Brier score, ECE | Bootstrap over tasks, from 10 tasks |
 | Agreement with people | Cohen's kappa, marked as too little below 30 reviewed runs |
@@ -48,6 +60,6 @@ Tasks  Situation                  Used here   Width  Bootstrap  All trials as in
 ## Limits
 
 - The simulation covers three kinds of difficulty. Others may behave differently.
-- Agent benchmarks show unadjusted intervals. With many configurations, some will leave out zero by chance.
+- The intervals themselves are not adjusted, only the conclusion next to them. With many configurations, an interval can leave out zero and the text still says that the evidence is not enough.
 - An interval describes these tasks. It does not cover a biased choice of tasks.
 - "Not enough evidence" does not mean equal.
