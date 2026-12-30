@@ -9,6 +9,19 @@
 
 ![Overview of the demo project](docs/ui/screenshots/overview.webp)
 
+## Landing page
+
+Open `/landing.html` in the running app. Everything on it moves and can be tried out.
+
+![AgentOps landing page](docs/ui/screenshots/landing-page.webp)
+
+<details>
+<summary>On a phone</summary>
+
+<img src="docs/ui/screenshots/landing-page-phone.webp" alt="AgentOps landing page on a phone" width="300">
+
+</details>
+
 ## Why I built it
 
 An agent that works once may fail the next time. One good run says little, and a new prompt that looks better may only have been lucky.

@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Agentops — One good run proves nothing</title>
+<link rel="stylesheet" href="landing.css">
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="#top">agent<b>ops</b><span class="cursor" aria-hidden="true"></span></a>
+    <div class="nav-links">
+      <a href="#console">Traces</a>
+      <a href="#features">Features</a>
+      <a href="#gate">Quality gate</a>
+      <a href="#failures">Failures</a>
+    </div>
+    <a class="pill" href="/overview">Open the app →</a>
+  </div>
+</nav>
+
+<header class="hero wrap" id="top">
+  <p class="eyebrow"><span class="dot" aria-hidden="true"></span> Agent observability · Offline simulator · No API key</p>
+  <h1>One good<br /><span class="run-word">run</span> proves<br /><span class="outline">nothing</span><span class="stop">.</span></h1>
+  <p class="hero-sub">Your agent passed the demo. Run it fifty more times and it retries, times out, and quietly takes a different path. <strong>Agentops records every step of every run</strong> — then shows you the pass rate, the failures, and the exact step where two runs first diverged.</p>
+  <div class="hero-cta">
+    <button class="pill" id="cta-run" type="button">↻&nbsp; Run it again</button>
+    <button class="pill ghost" id="cta-compare" type="button">Compare run A / B</button>
+  </div>
+
+  <!-- live console -->
+  <section class="console" id="console" aria-label="Live agent trace simulator">
+    <div class="console-head">
+      <span class="traffic" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="trace-id" id="trace-id">trace_#0001</span>
+      <span>agent.run(task="ship_it")</span>
+      <span class="status-chip" id="status-chip">READY</span>
+    </div>
+    <div class="legend" aria-hidden="true">
+      <span><i style="background:var(--cyan)"></i> Model call</span>
+      <span><i style="background:var(--lime)"></i> Tool call</span>
+      <span><i style="background:var(--amber)"></i> Retry / running</span>
+      <span><i style="background:var(--red)"></i> Failed</span>
+    </div>
+    <div class="canvas-zone" id="canvas-zone">
+      <div class="run-pane">
+        <h3 id="pane-a-title">RUN A</h3>
+        <canvas class="trace" id="canvas-a" role="img" aria-label="Animated waterfall of one agent run: model and tool calls laid out over time, with retries and failures highlighted."></canvas>
+      </div>
+      <div class="run-pane" id="pane-b" hidden>
+        <h3 id="pane-b-title">RUN B</h3>
+        <canvas class="trace" id="canvas-b" role="img" aria-label="Second agent run waterfall, shown beside run A for comparison."></canvas>
+      </div>
+    </div>
+    <p class="divergence-note" id="divergence-note" role="status"></p>
+
+    <div class="console-stats">
+      <div class="stat">
+        <div class="k">Runs recorded</div>
+        <div class="v" id="stat-runs">0</div>
+        <div class="history" id="history" aria-label="History of run outcomes"></div>
+      </div>
+      <div class="stat wide">
+        <div class="k">Pass rate · 95% interval</div>
+        <div class="v"><span id="stat-rate">—</span> <small id="stat-ci">run it to find out</small></div>
+        <div class="ci-bar" aria-hidden="true">
+          <div class="ci-fill" id="ci-fill" style="left:0;width:100%"></div>
+          <div class="ci-mark" id="ci-mark" style="left:50%"></div>
+        </div>
+      </div>
+      <div class="stat">
+        <div class="k">Last run · tokens</div>
+        <div class="v" id="stat-tokens">—</div>
+      </div>
+      <div class="stat">
+        <div class="k">Last run · time / sim cost</div>
+        <div class="v" id="stat-cost">—</div>
+      </div>
+    </div>
+
+    <div class="console-controls">
+      <button class="btn primary" id="btn-run" type="button">↻ Run again</button>
+      <button class="btn" id="btn-batch" type="button">Run ×10</button>
+      <button class="btn" id="btn-compare" type="button" aria-pressed="false">Compare A / B</button>
+      <button class="btn" id="btn-reset" type="button">Reset stats</button>
+      <span class="note" id="console-note">Live simulation — every run is generated<br />and scored in your browser.</span>
+    </div>
+  </section>
+</header>
+
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track" id="marquee-track"></div>
+</div>
+
+<section class="manifesto wrap reveal">
+  <p>Agents don't fail the same way twice. <span class="dim">One run passes,</span> the next <span class="amber">retries</span>, the next <span class="red">dies on step five</span>. <span class="dim">So stop judging them by</span> <span class="lime">the run that worked.</span></p>
+  <div class="stats-band">
+    <div class="cell"><div class="num">13</div><div class="lab">Failure types,<br />each with evidence</div></div>
+    <div class="cell"><div class="num">16</div><div class="lab">Attack tests<br />built in</div></div>
+    <div class="cell"><div class="num">8</div><div class="lab">Attack<br />categories</div></div>
+    <div class="cell"><div class="num">95<sup>%</sup></div><div class="lab">Confidence intervals<br />on every benchmark</div></div>
+  </div>
+</section>
+
+<section class="wrap" id="features">
+  <div class="section-head reveal">
+    <p class="eyebrow">What it does</p>
+    <h2>Every step.<br />Every run.<br />On record.</h2>
+  </div>
+  <div class="rows">
+    <details class="row" open>
+      <summary><span class="idx">01</span><span class="title">Records every step</span><span class="tag">tokens · time · cost</span><span class="plus">+</span></summary>
+      <div class="row-body">
+        <p>Every model call and tool call lands in a trace waterfall — <strong>tokens, duration and cost per step</strong>, retries included. When a run goes sideways you don't guess where; you read it off the timeline.</p>
+        <div class="chips"><span class="chip">plan <b class="c">412 tok</b></span><span class="chip">call_api <b class="a">retry ×1</b></span><span class="chip">verify <b>✓ 460ms</b></span></div>
+      </div>
+    </details>
+    <details class="row">
+      <summary><span class="idx">02</span><span class="title">Compare two runs</span><span class="tag">first divergence</span><span class="plus">+</span></summary>
+      <div class="row-body">
+        <p>Put a passing run next to a failing one and Agentops walks both traces until they split — <strong>the first divergent step is highlighted</strong>, so the argument ends at the exact call where behaviour changed. Try it in the console above.</p>
+        <div class="chips"><span class="chip">run A <b>passed</b></span><span class="chip">run B <b class="r">failed @ step 5</b></span><span class="chip">diverges <b class="a">call_api</b></span></div>
+      </div>
+    </details>
+    <details class="row">
+      <summary><span class="idx">03</span><span class="title">13 failure types, with evidence</span><span class="tag">not just a red ✕</span><span class="plus">+</span></summary>
+      <div class="row-body">
+        <p>Failures are classified into <strong>13 types</strong>, and every classification carries its evidence — the step, the output, the moment it broke. A label you can audit beats a stack trace you can't.</p>
+        <div class="chips"><span class="chip"><b class="r">F-01…F-13</b></span><span class="chip">evidence attached</span><span class="chip">step-level</span></div>
+      </div>
+    </details>
+    <details class="row">
+      <summary><span class="idx">04</span><span class="title">Mistake → test case</span><span class="tag">two clicks</span><span class="plus">+</span></summary>
+      <div class="row-body">
+        <p>Found a failure in the wild? <strong>Two clicks turn that exact run into a regression test</strong>, so the same mistake has to survive your test suite before it can ship again.</p>
+        <div class="chips"><span class="chip">failed run</span><span class="chip">→</span><span class="chip"><b>test case</b></span><span class="chip">2 clicks</span></div>
+      </div>
+    </details>
+    <details class="row">
+      <summary><span class="idx">05</span><span class="title">Benchmarks with 95% intervals</span><span class="tag">honest numbers</span><span class="plus">+</span></summary>
+      <div class="row-body">
+        <p>A pass rate without a sample size is marketing. Agentops reports benchmarks with <strong>95% confidence intervals</strong> — so 9/10 and 900/1000 stop pretending to be the same claim.</p>
+        <div class="chips"><span class="chip">9/10 <b class="a">CI 60–98%</b></span><span class="chip">900/1000 <b>CI 88–92%</b></span></div>
+      </div>
+    </details>
+    <details class="row">
+      <summary><span class="idx">06</span><span class="title">A quality gate that can say “not yet”</span><span class="tag">3 verdicts</span><span class="plus">+</span></summary>
+      <div class="row-body">
+        <p>The gate returns <strong>passed</strong>, <strong>failed</strong> — or <strong>not enough evidence</strong>. Too few runs to call it? It says so instead of waving your agent through on a lucky streak.</p>
+        <div class="chips"><span class="chip"><b>PASSED</b></span><span class="chip"><b class="r">FAILED</b></span><span class="chip"><b class="a">NOT ENOUGH EVIDENCE</b></span></div>
+      </div>
+    </details>
+    <details class="row">
+      <summary><span class="idx">07</span><span class="title">16 attack tests, 8 categories</span><span class="tag">red-team built in</span><span class="plus">+</span></summary>
+      <div class="row-body">
+        <p>Before your users probe your agent, Agentops does: <strong>16 attack tests across 8 categories</strong>, run against the same traces and evidence standards as everything else.</p>
+        <div class="chips"><span class="chip"><b class="r">16 tests</b></span><span class="chip">8 categories</span><span class="chip">evidence per hit</span></div>
+      </div>
+    </details>
+    <details class="row">
+      <summary><span class="idx">08</span><span class="title">Human approval for risky actions</span><span class="tag">human in the loop</span><span class="plus">+</span></summary>
+      <div class="row-body">
+        <p>Some steps shouldn't run on autopilot. Flag the risky ones and Agentops <strong>pauses for a human approval</strong> before the agent proceeds — recorded in the trace like everything else.</p>
+        <div class="chips"><span class="chip">risky step</span><span class="chip"><b class="a">awaiting approval</b></span><span class="chip">logged</span></div>
+      </div>
+    </details>
+    <details class="row">
+      <summary><span class="idx">09</span><span class="title">Model Intelligence Lab</span><span class="tag">compare models</span><span class="plus">+</span></summary>
+      <div class="row-body">
+        <p>Swap the model, keep the tasks. The Lab puts models head-to-head on the same runs so <strong>“the new model feels smarter”</strong> becomes a number with an interval around it.</p>
+        <div class="chips"><span class="chip">same tasks</span><span class="chip">same traces</span><span class="chip"><b class="c">model vs model</b></span></div>
+      </div>
+    </details>
+    <details class="row">
+      <summary><span class="idx">10</span><span class="title">Secrets stay hidden</span><span class="tag">redacted traces</span><span class="plus">+</span></summary>
+      <div class="row-body">
+        <p>Traces are only useful if you can share them. <strong>Secret hiding redacts credentials</strong> from recorded steps, so the evidence travels without the keys.</p>
+        <div class="chips"><span class="chip">api_key=<b class="r">••••••••</b></span><span class="chip">safe to share</span></div>
+      </div>
+    </details>
+    <details class="row">
+      <summary><span class="idx">11</span><span class="title">Offline simulator, no API key</span><span class="tag">zero setup</span><span class="plus">+</span></summary>
+      <div class="row-body">
+        <p>Everything above runs against a built-in simulator — <strong>offline, no API key, no bill</strong>. Learn what your agent's failure modes look like before a single real token is spent. The console at the top of this page is the idea, live.</p>
+        <div class="chips"><span class="chip"><b>offline</b></span><span class="chip">no key</span><span class="chip">no cost</span></div>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section class="wrap" id="gate">
+  <div class="section-head reveal">
+    <p class="eyebrow">Try the verdict</p>
+    <h2>Passed. Failed.<br />Or not enough<br />evidence.</h2>
+  </div>
+  <div class="lab-grid">
+    <div class="card reveal">
+      <h3>Quality gate, live</h3>
+      <p class="sub">Drag the sliders. The gate judges the <strong style="color:var(--ink)">95% interval</strong>, not the headline rate — against a demo bar of 80%. A perfect score on five runs still doesn't clear it.</p>
+      <div class="slider-row">
+        <label for="gate-runs">Runs recorded <output id="gate-runs-out">12</output></label>
+        <input type="range" id="gate-runs" min="3" max="300" value="12" />
+      </div>
+      <div class="slider-row">
+        <label for="gate-rate">Pass rate <output id="gate-rate-out">100%</output></label>
+        <input type="range" id="gate-rate" min="30" max="100" value="100" />
+      </div>
+      <div class="gate-verdict wait" id="gate-verdict" role="status">
+        <div class="verdict" id="gate-verdict-text">NOT ENOUGH EVIDENCE</div>
+        <div class="why" id="gate-verdict-why"></div>
+      </div>
+    </div>
+    <div class="card reveal" id="failures">
+      <h3>13 ways it can break</h3>
+      <p class="sub">Every failure is classified and filed with its evidence — the step, the output, the proof.</p>
+      <div class="fail-tiles" id="fail-tiles"></div>
+      <h3 style="margin-top:36px">16 attacks. 8 categories.</h3>
+      <p class="sub">Built-in red-team tests, run before your users think of them.</p>
+      <div class="attack-grid" id="attack-grid"></div>
+    </div>
+  </div>
+</section>
+
+<section class="closing wrap reveal">
+  <h2>Run it<br /><span class="outline">again</span><span style="color:var(--lime)">.</span></h2>
+  <p>Then run it fifty more times, read the interval, and ship the agent the evidence supports — not the one the demo flattered.</p>
+  <div class="hero-cta">
+    <button class="pill" id="closing-run" type="button">↻&nbsp; Back to the console</button>
+    <button class="pill ghost" id="closing-batch" type="button">Run ×10 from here</button>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="wordmark" aria-hidden="true">Agentops</div>
+    <div class="foot-row">
+      <span>Agentops — agent observability</span>
+      <span>Offline simulator · No API key</span>
+      <span>One good run proves nothing</span>
+    </div>
+  </div>
+</footer>
+
+<script src="landing.js"></script>
+</body>
+</html>
