@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { GatePanel } from "@/components/gate";
+import { ProvenancePanel } from "@/components/provenance";
 import { BenchmarkView } from "@/components/results";
 import { PageHeader } from "@/components/shell";
 import { Async, Button, ButtonLink, Code, Confirm, Fact, Meter, Notice, Panel, Status, Table, Tabs, useToast } from "@/components/ui";
@@ -45,6 +46,7 @@ export default function BenchmarkPage() {
             {d.results.configurations.some((c) => c.metrics.synthetic) && <Notice tone="violet" title="Synthetic runs">The simulator produced these. They show that the method works and say nothing about real models.</Notice>}
             <Tabs label="Benchmark sections" value={f.tab} onChange={(tab) => set({ tab })} items={[{ id: "results", label: "Results" }, { id: "tasks", label: "Tasks", count: d.results.cases.length }, { id: "gate", label: "Quality gate" }, { id: "repro", label: "Reproducibility" }]} />
             {f.tab === "results" && <BenchmarkView results={d.results} />}
+            {f.tab === "results" && d.snapshot.dataset?.provenance && <ProvenancePanel value={d.snapshot.dataset.provenance} />}
             {f.tab === "tasks" && <Panel flush title="Success on each task" note="Sorted with the hardest first" actions={<ButtonLink small variant="ghost" href={`/traces?benchmark_id=${id}`}>All runs</ButtonLink>}>
               <Table caption="Success by task" rows={[...d.results.cases].sort((x, y) => Math.min(...Object.values(x.rates).map((v) => v ?? 1)) - Math.min(...Object.values(y.rates).map((v) => v ?? 1)))} rowKey={(x) => x.case} href={(x) => `/traces?q=${encodeURIComponent(x.case)}`} columns={[{ key: "c", header: "Task", cell: (x) => <code className="text-[13px]">{x.case}</code> }, ...d.results.configurations.map((c) => ({ key: c.id, header: c.label, align: "right" as const, cell: (x: (typeof d.results.cases)[number]) => { const v = x.rates[c.label]; return <span className={v === null || v === undefined ? "text-mute" : v === 1 ? "text-mint" : v === 0 ? "text-[#ff7484]" : "text-gold-hi"}>{percent(v, 0)}</span>; } }))]} />
             </Panel>}

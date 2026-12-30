@@ -43,8 +43,27 @@ curl -b jar http://127.0.0.1:3000/api/v1/auth/me
 | `GET /ci/benchmarks/{id}` | `read` | State of a benchmark |
 | `POST /ci/benchmarks/{id}/gate` | `read` | Check a benchmark against limits. Nothing is stored. |
 | `POST /ci/benchmarks/{id}/run` | `run` | Repeat a benchmark with the agents as they are now. This can cost money when they use a paid model. |
+| `POST /ci/datasets` | `datasets` | Store cases that were made from a checked dataset version, with its verdict. Blocked data is refused. |
+| `PUT /ci/evaluators` | `datasets` | The evaluator with this name, created when it is new. Only the two that compare with the expected answer. |
+| `GET /ci/agents` | `read` | Agents that a benchmark can start, without their configuration |
+| `POST /ci/benchmarks` | `run` | Start a benchmark on a dataset version. This can cost money as well. |
+| `GET /ci/benchmarks/{id}/results`, `GET /ci/benchmarks/{id}/runs` | `read` | Its figures, and every run with the expected and the actual answer |
 
 Every event has its own `event_id`. Sending it again changes nothing, so retrying is safe. Events may arrive out of order.
+
+## Checked data
+
+Another program can check a dataset first and then bring it here with proof:
+
+```json
+{"name": "Weather", "cases": [{"key": "r-1", "input": "...", "expected": "rain"}],
+ "provenance": {"dataset_id": "library:vega/seattle-weather", "version": "v1", "sha256": "...", "verdict": "WARNING"}}
+```
+
+- The provenance is stored with that dataset version and copied into every benchmark that uses it, so a failure leads back to the exact data.
+- `BLOCK` is refused, and nothing is stored. A blocked version can never run, whichever way it got in.
+- Editing the cases makes a new version without a verdict, because nobody checked the edit.
+- **Settings, Limits, Only evaluate on checked data** refuses every version without a verdict. It is off until you turn it on.
 
 ## Quality gate
 

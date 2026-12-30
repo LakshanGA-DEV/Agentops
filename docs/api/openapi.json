@@ -4225,7 +4225,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/EvaluatorIn"
+                "$ref": "#/components/schemas/agentops_server__api__evaluators__EvaluatorIn"
               }
             }
           }
@@ -8784,6 +8784,277 @@
           }
         }
       }
+    },
+    "/api/v1/ci/datasets": {
+      "post": {
+        "tags": [
+          "pipeline"
+        ],
+        "summary": "Pin",
+        "description": "Store cases made from a checked dataset version. The same cases with the same provenance are stored once.\nBlocked data is refused here, so it never becomes a dataset at all.",
+        "operationId": "pin_api_v1_ci_datasets_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckedDatasetIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Pin Api V1 Ci Datasets Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ci/agents": {
+      "get": {
+        "tags": [
+          "pipeline"
+        ],
+        "summary": "Agents",
+        "description": "Agents that a benchmark here can start. The configuration is left out.",
+        "operationId": "agents_api_v1_ci_agents_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response Agents Api V1 Ci Agents Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ci/evaluators": {
+      "put": {
+        "tags": [
+          "pipeline"
+        ],
+        "summary": "Ensure Evaluator",
+        "description": "The evaluator with this name, created when it is new. Only the two that compare with the expected answer.",
+        "operationId": "ensure_evaluator_api_v1_ci_evaluators_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/agentops_server__api__pipeline__EvaluatorIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Ensure Evaluator Api V1 Ci Evaluators Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ci/benchmarks": {
+      "post": {
+        "tags": [
+          "pipeline"
+        ],
+        "summary": "Start",
+        "description": "Run agents on a dataset version. This can cost money when they use a paid model.",
+        "operationId": "start_api_v1_ci_benchmarks_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BenchmarkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Start Api V1 Ci Benchmarks Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ci/benchmarks/{benchmark_id}/results": {
+      "get": {
+        "tags": [
+          "pipeline"
+        ],
+        "summary": "Results",
+        "operationId": "results_api_v1_ci_benchmarks__benchmark_id__results_get",
+        "parameters": [
+          {
+            "name": "benchmark_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Benchmark Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Results Api V1 Ci Benchmarks  Benchmark Id  Results Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ci/benchmarks/{benchmark_id}/runs": {
+      "get": {
+        "tags": [
+          "pipeline"
+        ],
+        "summary": "Runs",
+        "description": "One line per case, configuration and trial: what was expected, what came back and why it failed.",
+        "operationId": "runs_api_v1_ci_benchmarks__benchmark_id__runs_get",
+        "parameters": [
+          {
+            "name": "benchmark_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Benchmark Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2000,
+              "minimum": 1,
+              "default": 500,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Runs Api V1 Ci Benchmarks  Benchmark Id  Runs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -9322,6 +9593,49 @@
           "new"
         ],
         "title": "ChangePassword"
+      },
+      "CheckedDatasetIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Description",
+            "default": ""
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Note",
+            "default": ""
+          },
+          "cases": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "maxItems": 10000,
+            "minItems": 1,
+            "title": "Cases"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/Provenance"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "cases",
+          "provenance"
+        ],
+        "title": "CheckedDatasetIn"
       },
       "ConfigIn": {
         "properties": {
@@ -9958,57 +10272,6 @@
         ],
         "title": "EvaluationIn"
       },
-      "EvaluatorIn": {
-        "properties": {
-          "config": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Config"
-          },
-          "threshold": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": 0.0,
-            "title": "Threshold",
-            "default": 1.0
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 500,
-            "title": "Note",
-            "default": ""
-          },
-          "name": {
-            "type": "string",
-            "maxLength": 120,
-            "minLength": 1,
-            "title": "Name"
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 4000,
-            "title": "Description",
-            "default": ""
-          },
-          "category": {
-            "type": "string",
-            "maxLength": 60,
-            "title": "Category",
-            "default": "general"
-          },
-          "type": {
-            "type": "string",
-            "title": "Type"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "name",
-          "type"
-        ],
-        "title": "EvaluatorIn"
-      },
       "EvaluatorPatch": {
         "properties": {
           "name": {
@@ -10091,6 +10354,11 @@
               }
             ],
             "title": "Monthly Cost Alert Usd"
+          },
+          "require_verdict": {
+            "type": "boolean",
+            "title": "Require Verdict",
+            "default": false
           },
           "max_eval_cost_usd": {
             "type": "number",
@@ -10724,7 +10992,8 @@
                 "ingest",
                 "read",
                 "approvals",
-                "run"
+                "run",
+                "datasets"
               ]
             },
             "type": "array",
@@ -11320,6 +11589,105 @@
           "input"
         ],
         "title": "PromptTest"
+      },
+      "Provenance": {
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Dataset Id"
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Version"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sha256"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "PASS",
+              "WARNING",
+              "BLOCK"
+            ],
+            "title": "Verdict"
+          },
+          "quality_score": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality Score"
+          },
+          "decision_hash": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Decision Hash",
+            "default": ""
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "checked_by": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Checked By",
+            "default": ""
+          },
+          "findings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Findings"
+          },
+          "source_url": {
+            "type": "string",
+            "maxLength": 1000,
+            "pattern": "^(https?://.*)?$",
+            "title": "Source Url",
+            "default": ""
+          },
+          "trail_url": {
+            "type": "string",
+            "maxLength": 1000,
+            "pattern": "^(https?://.*)?$",
+            "title": "Trail Url",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dataset_id",
+          "version",
+          "sha256",
+          "verdict"
+        ],
+        "title": "Provenance",
+        "description": "The exact outside dataset version behind the cases, and its verdict."
       },
       "Redaction": {
         "properties": {
@@ -12118,6 +12486,57 @@
         ],
         "title": "VersionIn"
       },
+      "agentops_server__api__evaluators__EvaluatorIn": {
+        "properties": {
+          "config": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Config"
+          },
+          "threshold": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Threshold",
+            "default": 1.0
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Note",
+            "default": ""
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Description",
+            "default": ""
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Category",
+            "default": "general"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "type"
+        ],
+        "title": "EvaluatorIn"
+      },
       "agentops_server__api__evaluators__VersionIn": {
         "properties": {
           "config": {
@@ -12142,6 +12561,31 @@
         "additionalProperties": false,
         "type": "object",
         "title": "VersionIn"
+      },
+      "agentops_server__api__pipeline__EvaluatorIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "exact_match",
+              "expected_output"
+            ],
+            "title": "Type",
+            "default": "expected_output"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "EvaluatorIn"
       },
       "agentops_server__api__prompts__VersionIn": {
         "properties": {

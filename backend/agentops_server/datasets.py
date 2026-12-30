@@ -17,9 +17,13 @@ from .errors import AppError
 from .evaluation.deterministic import Rule
 from .models import Dataset, DatasetVersion, TestCase
 from .redaction import compile_custom
+from .spreadsheets import csv_safe
 
 MAX_CASES = 10_000
 FIELDS = {"key", "input", "variables", "expected", "criteria", "category", "tags"}
+CSV_FIELDS = ["key", "input", "expected", "category", "tags", "criteria", "variables"]
+# How a cell was written, where text alone cannot say it: "apostrophe:input;json:expected". Only present when needed.
+CSV_NOTES = "agentops_format"
 
 
 def validate_cases(raw: list[Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -107,6 +111,61 @@ def _check_criteria(row: int, criteria: dict[str, Any], problem: Any) -> None:
             problem(row, "criteria.assertions", str(exc).splitlines()[0][:200])
 
 
+def csv_text(cases: list[dict[str, Any]]) -> str:
+    """Cases as CSV. Text that a spreadsheet would run as a formula gets an apostrophe, and a note says so, because
+    without the note reading the file back would change -2 into '-2 and fail an agent that answered correctly."""
+    rows = []
+    for case in cases:
+        cells: dict[str, str] = {}
+        notes: list[str] = []
+        for name in ("key", "input", "expected", "category", "tags"):
+            value = case[name]
+            if name == "tags":
+                joined = ";".join(value)
+                if [t.strip() for t in re.split(r"[;,|]", joined) if t.strip()] != value:
+                    joined = json.dumps(value, ensure_ascii=False)
+                    notes.append("json:tags")
+                value = joined
+            elif value is None:
+                value = ""
+            elif not isinstance(value, str):
+                value = json.dumps(value, ensure_ascii=False)
+                if value[:1] not in "{[":
+                    notes.append(f"json:{name}")  # 5 and "5" look the same in a cell
+            elif name == "expected" and value[:1] in "{[":
+                notes.append("text:expected")
+            cells[name] = csv_safe(value)
+            if cells[name] != value:
+                notes.append(f"apostrophe:{name}")
+        for name in ("criteria", "variables"):
+            cells[name] = json.dumps(case[name], ensure_ascii=False) if case[name] else ""
+        cells[CSV_NOTES] = ";".join(notes)
+        rows.append(cells)
+    noted = any(r[CSV_NOTES] for r in rows)
+    buffer = io.StringIO()
+    writer = csv.DictWriter(buffer, [*CSV_FIELDS, CSV_NOTES] if noted else CSV_FIELDS, extrasaction="ignore")
+    writer.writeheader()
+    writer.writerows(rows)
+    return buffer.getvalue()
+
+
+def _undo_notes(row: dict[str, Any]) -> bool:
+    """Read the cells back the way csv_text wrote them. Returns whether `expected` is already final."""
+    notes = [n.split(":", 1) for n in str(row.pop(CSV_NOTES, "") or "").split(";") if ":" in n]
+    for kind, name in sorted(notes):  # the apostrophe first, then what is behind it
+        value = row.get(name)
+        if not isinstance(value, str):
+            continue
+        if kind == "apostrophe":
+            row[name] = value.removeprefix("'")
+        elif kind == "json":
+            try:
+                row[name] = json.loads(value)
+            except json.JSONDecodeError:
+                pass  # the cell was edited by hand; keep what it says now
+    return any(name == "expected" and kind in {"json", "text"} for kind, name in notes)
+
+
 def parse_file(text: str, kind: str) -> tuple[list[Any], list[dict[str, Any]]]:
     text = text.removeprefix("\ufeff")
     if kind == "jsonl":
@@ -133,6 +192,7 @@ def parse_file(text: str, kind: str) -> tuple[list[Any], list[dict[str, Any]]]:
     rows, problems = [], []
     for number, record in enumerate(records, 1):
         row: dict[str, Any] = {k: v for k, v in record.items() if k and v not in (None, "")}
+        settled = _undo_notes(row)
         for name in ("criteria", "variables"):
             if name in row:
                 try:
@@ -142,7 +202,7 @@ def parse_file(text: str, kind: str) -> tuple[list[Any], list[dict[str, Any]]]:
                         {"row": number, "field": name, "message": "This column must contain JSON", "level": "error"}
                     )
                     row.pop(name)
-        if isinstance(row.get("expected"), str) and row["expected"][:1] in "{[":
+        if not settled and isinstance(row.get("expected"), str) and row["expected"][:1] in "{[":
             try:
                 row["expected"] = json.loads(row["expected"])
             except json.JSONDecodeError:
@@ -151,13 +211,34 @@ def parse_file(text: str, kind: str) -> tuple[list[Any], list[dict[str, Any]]]:
     return rows, problems
 
 
+def require_usable(project_settings: dict[str, Any], version: DatasetVersion) -> None:
+    """Every way to start an evaluation asks here first. Data that a quality gate blocked never runs, and a project
+    can demand that all of its data was checked."""
+    verdict = (version.provenance or {}).get("verdict")
+    if verdict == "BLOCK":
+        raise AppError(409, "blocked_dataset", "The quality gate blocked this dataset version, so nothing can use it")
+    if verdict is None and project_settings.get("execution", {}).get("require_verdict"):
+        raise AppError(
+            409,
+            "unchecked_dataset",
+            "This project only evaluates on data with a quality verdict, and this dataset version has none",
+        )
+
+
 def add_version(
-    db: Session, dataset: Dataset, cases: list[dict[str, Any]], *, origin: str, note: str, created_by: str
+    db: Session,
+    dataset: Dataset,
+    cases: list[dict[str, Any]],
+    *,
+    origin: str,
+    note: str,
+    created_by: str,
+    provenance: dict[str, Any] | None = None,
 ) -> DatasetVersion:
     """Store an immutable version. Its content hash identifies the exact test cases."""
     previous = db.get(DatasetVersion, dataset.current_version_id) if dataset.current_version_id else None
     content = digest([{k: c[k] for k in sorted(c)} for c in cases])
-    if previous is not None and previous.content_hash == content:
+    if previous is not None and previous.content_hash == content and previous.provenance == provenance:
         raise AppError(409, "no_changes", "Nothing changed compared with the current version")
     last = previous.number if previous else 0
     version = DatasetVersion(
@@ -169,6 +250,7 @@ def add_version(
         origin=origin,
         note=note,
         created_by=created_by,
+        provenance=provenance,
     )
     db.add(version)
     db.flush()

@@ -10,7 +10,7 @@ import { useAction, useApi, useQueryState } from "@/lib/hooks";
 import { LEAD, useSession } from "@/lib/session";
 import type { ApiKey, Json, Webhook } from "@/lib/types";
 
-const SCOPES = { ingest: "Send runs and traces", read: "Read back the state of its own runs, and check a quality gate", approvals: "Ask for approval and wait for the answer", run: "Repeat a benchmark, for checks in a build pipeline" } as const;
+const SCOPES = { ingest: "Send runs and traces", read: "Read back the state of its own runs, and check a quality gate", approvals: "Ask for approval and wait for the answer", run: "Start or repeat a benchmark, for checks in a build pipeline", datasets: "Store datasets that a quality gate has checked" } as const;
 const noop = () => () => undefined;
 /** The server renders without a window, so the address appears after the page starts. */
 const useOrigin = () => useSyncExternalStore(noop, () => window.location.origin, () => "http://localhost:3000");

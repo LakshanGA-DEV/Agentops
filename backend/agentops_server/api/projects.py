@@ -59,6 +59,7 @@ class Execution(Body):
     max_concurrency: int = Field(4, ge=1, le=16)
     max_benchmark_runs: int = Field(5000, ge=1, le=20_000)
     monthly_cost_alert_usd: float | None = Field(None, ge=0)
+    require_verdict: bool = False  # evaluate only on dataset versions that a quality gate has checked
     # Limits for model evaluations. Work stops at a limit; it never continues past one.
     max_eval_cost_usd: float = Field(5.0, ge=0, le=100_000)
     max_eval_tokens: int = Field(2_000_000, ge=1, le=1_000_000_000)
@@ -254,7 +255,7 @@ def mark_read(ctx: ProjectContext = Depends(project_access())) -> dict[str, bool
 
 class KeyIn(Body):
     name: str = Field(min_length=1, max_length=120)
-    scopes: list[Literal["ingest", "read", "approvals", "run"]] = Field(["ingest"], min_length=1)
+    scopes: list[Literal["ingest", "read", "approvals", "run", "datasets"]] = Field(["ingest"], min_length=1)
 
 
 @router.get("/{project_id}/api-keys")

@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from .engine.benchmarks import benchmark_results
 from .models import Benchmark, BenchmarkConfig, Experiment, ModelEvaluation, ModelProfile, Run
+from .spreadsheets import csv_safe as csv_safe
 
 
 def experiment_data(db: Session, experiment: Experiment) -> dict[str, Any]:
@@ -303,15 +304,6 @@ def runs_csv(db: Session, benchmarks: list[Benchmark]) -> str:
                 )
             )
     return buffer.getvalue()
-
-
-def csv_safe(value: Any) -> Any:
-    """Stop spreadsheet programs from running text that starts like a formula."""
-    if isinstance(value, str) and (
-        value[:1] in ("\t", "\r", "\n") or value.lstrip()[:1] in tuple("=+-@\uff1d\uff0b\uff0d\uff20")
-    ):
-        return "'" + value
-    return value
 
 
 # ---------------------------------------------------------------- model evaluations

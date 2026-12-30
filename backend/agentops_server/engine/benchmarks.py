@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from .. import __version__, stats
 from ..adapters.synthetic import rng_for
+from ..datasets import require_usable
 from ..db import session_scope, utcnow
 from ..errors import bad_request, not_found
 from ..jobs import emit, notify
@@ -76,6 +77,7 @@ def create_benchmark(
     dataset = db.get(Dataset, version.dataset_id) if version else None
     if version is None or dataset is None or dataset.project_id != project.id:
         raise not_found("Dataset version")
+    require_usable(project.settings or {}, version)
     cases = list(db.scalars(select(TestCase).where(TestCase.version_id == version.id).order_by(TestCase.position)))
     if not cases:
         raise bad_request("This dataset version has no test cases")
@@ -158,7 +160,12 @@ def create_benchmark(
         )
 
     benchmark.snapshot = {
-        "dataset": {"name": dataset.name, "version": version.number, "content_hash": version.content_hash},
+        "dataset": {
+            "name": dataset.name,
+            "version": version.number,
+            "content_hash": version.content_hash,
+            **({"provenance": version.provenance} if version.provenance else {}),
+        },
         "evaluators": evaluators,
         "configurations": snapshots,
         "trials": trials,
