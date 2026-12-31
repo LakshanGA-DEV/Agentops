@@ -10,6 +10,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends, Response
 from pydantic import Field
 from sqlalchemy import delete, func, select
+from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..context import ProjectContext, project_access
@@ -67,6 +68,14 @@ def _summary(ctx: ProjectContext, benchmark: Benchmark) -> dict[str, Any]:
     )
 
 
+def stop_benchmark(db: Session, benchmark: Benchmark) -> None:
+    if benchmark.status not in {"queued", "running", "interrupted"}:
+        raise conflict("This benchmark has already ended")
+    benchmark.status, benchmark.finished_at = "cancelled", utcnow()
+    for run in db.scalars(select(Run).where(Run.benchmark_id == benchmark.id, Run.status == "queued")):
+        run.status = "cancelled"
+
+
 @router.get("/benchmarks")
 def list_benchmarks(ctx: ProjectContext = Depends(project_access())) -> list[dict[str, Any]]:
     query = select(Benchmark).where(Benchmark.project_id == ctx.pid).order_by(Benchmark.created_at.desc()).limit(200)
@@ -111,11 +120,7 @@ def detail(benchmark_id: str, ctx: ProjectContext = Depends(project_access())) -
 @router.post("/benchmarks/{benchmark_id}/cancel")
 def cancel(benchmark_id: str, ctx: ProjectContext = Depends(project_access("run.execute"))) -> dict[str, Any]:
     benchmark = owned(ctx.db, Benchmark, benchmark_id, ctx.pid, "Benchmark")
-    if benchmark.status not in {"queued", "running", "interrupted"}:
-        raise conflict("This benchmark has already ended")
-    benchmark.status, benchmark.finished_at = "cancelled", utcnow()
-    for run in ctx.db.scalars(select(Run).where(Run.benchmark_id == benchmark.id, Run.status == "queued")):
-        run.status = "cancelled"
+    stop_benchmark(ctx.db, benchmark)
     ctx.audit("benchmark.cancelled", benchmark.name)
     ctx.db.commit()
     return row(benchmark)

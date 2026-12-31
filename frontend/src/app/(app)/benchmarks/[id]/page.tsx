@@ -29,7 +29,7 @@ export default function BenchmarkPage() {
   const act = (path: string, text: string) => run(async () => { const r = await api.post<{ id: string }>(p(`/benchmarks/${id}${path}`)); toast(text); if (r.id !== id) router.push(`/benchmarks/${r.id}`); else await benchmark.reload(); }, (e) => toast(e, "crimson"));
   return (
     <>
-      <PageHeader back={{ href: "/benchmarks", label: "Benchmarks" }} title={<>{b?.name ?? "Benchmark"}{b && <Status value={b.status} />}</>} subtitle={b && `${b.snapshot.dataset?.name} version ${b.snapshot.dataset?.version}, ${b.trials} trials, seed ${b.seed}`}
+      <PageHeader back={{ href: "/benchmarks", label: "Benchmarks" }} title={<>{b?.name ?? "Benchmark"}{b && <Status value={b.status} />}</>} subtitle={b && `${b.snapshot.dataset?.name} version ${b.snapshot.dataset?.version}, ${b.trials} ${b.trials === 1 ? "trial" : "trials"}, seed ${b.seed}`}
         actions={b && <>
           {live && can(...BUILD) && <Button icon={Square} busy={busy} onClick={() => act("/cancel", "Cancelled")}>Cancel</Button>}
           {b.status === "interrupted" && can(...BUILD) && <Button variant="primary" icon={Play} busy={busy} onClick={() => act("/resume", "Resumed")}>Resume</Button>}
@@ -52,7 +52,7 @@ export default function BenchmarkPage() {
             </Panel>}
             {f.tab === "gate" && <GatePanel key={d.id} benchmark={d} />}
             {f.tab === "repro" && <div className="grid items-start gap-4 xl:grid-cols-2">
-              <Panel title="Setup"><dl className="grid grid-cols-2 gap-4 text-sm"><Fact label="Dataset">{d.snapshot.dataset?.name}, version {d.snapshot.dataset?.version}</Fact><Fact label="Dataset hash"><code className="text-xs">{d.snapshot.dataset?.content_hash.slice(0, 16)}</code></Fact><Fact label="Trials and seed">{d.trials} trials, seed {d.seed}</Fact><Fact label="Price table">{d.snapshot.price_version ? `Version ${d.snapshot.price_version}` : "None"}</Fact><Fact label="Started">{dateTime(d.created_at)}</Fact><Fact label="Finished">{dateTime(d.finished_at)}</Fact>{d.experiment_id && <Fact label="Experiment"><Link className="text-gold-hi underline underline-offset-4" href={`/experiments/${d.experiment_id}`}>Open</Link></Fact>}</dl></Panel>
+              <Panel title="Setup"><dl className="grid grid-cols-2 gap-4 text-sm"><Fact label="Dataset">{d.snapshot.dataset?.name}, version {d.snapshot.dataset?.version}</Fact><Fact label="Dataset hash"><code className="text-xs">{d.snapshot.dataset?.content_hash.slice(0, 16)}</code></Fact><Fact label="Trials and seed">{d.trials} {d.trials === 1 ? "trial" : "trials"}, seed {d.seed}</Fact><Fact label="Price table">{d.snapshot.price_version ? `Version ${d.snapshot.price_version}` : "None"}</Fact><Fact label="Started">{dateTime(d.created_at)}</Fact><Fact label="Finished">{dateTime(d.finished_at)}</Fact>{d.experiment_id && <Fact label="Experiment"><Link className="text-gold-hi underline underline-offset-4" href={`/experiments/${d.experiment_id}`}>Open</Link></Fact>}</dl></Panel>
               <Code title="Stored snapshot" text={JSON.stringify(d.snapshot, null, 2)} max="36rem" />
             </div>}
           </div>

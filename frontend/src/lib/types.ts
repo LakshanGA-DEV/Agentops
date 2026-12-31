@@ -171,7 +171,7 @@ export interface Metrics {
   estimated: { cost_usd: number | null; cost_complete: boolean; cost_per_success_usd: number | null };
 }
 export interface ConfigResult {
-  id: string; label: string; agent_id: string; provider: string; model: string; architecture: string; overrides: Json;
+  id: string; label: string; agent_id: string; provider: string; endpoint?: boolean; model: string; architecture: string; overrides: Json;
   changes: { setting: string; from: unknown; to: unknown }[]; metrics: Metrics; scores: Record<string, { nature: string; mean: number; count: number }>;
 }
 export interface Comparison {

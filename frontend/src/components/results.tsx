@@ -26,7 +26,7 @@ export function BenchmarkView({ results: r }: { results: BenchmarkResults }) {
       {r.comparisons.length > 0 && <Panel title="Difference from the baseline" note="Paired by task, in percentage points"><DifferencePlot rows={r.comparisons} /></Panel>}
       <Panel flush title="All figures">
         <Table caption="Results by configuration" rows={c} rowKey={(x) => x.id} columns={[
-          { key: "l", header: "Configuration", cell: (x) => <span><span className="block font-medium">{x.label}</span><span className="text-[13px] text-mute">{x.model} · {title(x.architecture ?? "")}</span></span> },
+          { key: "l", header: "Configuration", cell: (x) => <span><span className="block font-medium">{x.label}</span><span className="text-[13px] text-mute">{x.endpoint ? "Your own agent, over HTTP" : <>{x.model} · {title(x.architecture ?? "")}</>}</span></span> },
           { key: "s", header: "Success", align: "right", cell: (x) => percent(x.metrics.measured.success_rate) }, { key: "n", header: "Scored", align: "right", cell: (x) => integer(x.metrics.scored) },
           { key: "p", header: "P50 time", align: "right", cell: (x) => duration(x.metrics.measured.latency_p50_ms) }, { key: "q", header: "P95 time", align: "right", hide: "md", cell: (x) => duration(x.metrics.measured.latency_p95_ms) },
           { key: "t", header: "Tokens", align: "right", hide: "lg", cell: (x) => (x.metrics.measured.input_tokens === null ? "n/a" : integer(x.metrics.measured.input_tokens + (x.metrics.measured.output_tokens ?? 0))) },

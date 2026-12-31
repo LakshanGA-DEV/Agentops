@@ -19,7 +19,7 @@ Provider keys never reach the browser, exports, logs or traces. Before anything 
 
 - The session is an HttpOnly, SameSite cookie. Requests that change something also need the header `X-AgentOps-CSRF: 1`, which another website cannot send.
 - Six roles. The server enforces the table that the Team page shows. A person outside a project gets "not found", so that names do not leak.
-- API keys can send runs, read back their own runs and benchmark results, ask for approval, start or repeat a benchmark, or store checked datasets. Each of these is a separate scope. They cannot sign in or change settings.
+- API keys can send runs, read back their own runs and benchmark results, ask for approval, start, stop or repeat a benchmark, store checked datasets, or connect an HTTP agent. Each of these is a separate scope. They cannot sign in or change settings.
 - Sign-in, ingestion and execution are rate limited. The limits are per process and reset on restart.
 - Sensitive changes are written to the audit history.
 

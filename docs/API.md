@@ -43,6 +43,9 @@ curl -b jar http://127.0.0.1:3000/api/v1/auth/me
 | `GET /ci/benchmarks/{id}` | `read` | State of a benchmark |
 | `POST /ci/benchmarks/{id}/gate` | `read` | Check a benchmark against limits. Nothing is stored. |
 | `POST /ci/benchmarks/{id}/run` | `run` | Repeat a benchmark with the agents as they are now. This can cost money when they use a paid model. |
+| `PUT /ci/agents` | `agents` | Connect an agent that answers over HTTP. The same name gets a new version when its address changed. |
+| `POST /ci/benchmarks/{id}/cancel` | `run` | Stop a benchmark. Answers that came in are kept. |
+| `POST /ci/benchmarks/{id}/resume` | `run` | Continue one that a restart interrupted. |
 | `POST /ci/datasets` | `datasets` | Store cases that were made from a checked dataset version, with its verdict. Blocked data is refused. |
 | `PUT /ci/evaluators` | `datasets` | The evaluator with this name, created when it is new. Only the two that compare with the expected answer. |
 | `GET /ci/agents` | `read` | Agents that a benchmark can start, without their configuration |

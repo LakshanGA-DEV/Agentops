@@ -201,9 +201,14 @@ def test_every_route_needs_its_scope(api, key):
         ("/ci/benchmarks", "POST", "run"),
         ("/ci/benchmarks/x/results", "GET", "read"),
         ("/ci/benchmarks/x/runs", "GET", "read"),
+        ("/ci/agents", "PUT", "agents"),
+        ("/ci/benchmarks/x/cancel", "POST", "run"),
+        ("/ci/benchmarks/x/resume", "POST", "run"),
     ):
-        others = [s for s in ("ingest", "read", "approvals", "run", "datasets") if s != scope]
+        others = [s for s in ("ingest", "read", "approvals", "run", "datasets", "agents") if s != scope]
         body = {"name": "n", "cases": CASES, "provenance": source()} if route == "/ci/datasets" else {"name": "n"}
+        if method == "PUT" and route == "/ci/agents":
+            body = {"name": "n", "endpoint": "https://example.org/a"}
         if route == "/ci/benchmarks":
             body = {"name": "n", "dataset_version_id": "x", "configurations": [{"agent_id": "y"}]}
         kwargs = {} if method == "GET" else {"json": body}
@@ -237,3 +242,61 @@ def test_the_evaluator_is_created_once_and_never_changed(api, full):
     assert api.call("PUT", "/ci/evaluators", 200, json={"name": "E"}, **full) == first
     api.call("PUT", "/ci/evaluators", 400, json={"name": "E", "type": "exact_match"}, **full)
     api.call("PUT", "/ci/evaluators", 422, json={"name": "F", "type": "python_code"}, **full)
+
+
+# ---------------------------------------------------------------- agents, stopping and resuming
+
+
+def connect(api, auth, status=200, **changes):
+    body = {"name": "Forest", "endpoint": "https://93.184.216.34/forest", **changes}
+    return api.call("PUT", "/ci/agents", status, json=body, **auth)
+
+
+def test_an_http_agent_is_connected_once_and_follows_its_address(api, key):
+    auth = key("agents", "read")
+    first = connect(api, auth)
+    assert connect(api, auth) == first
+    moved = connect(api, auth, endpoint="https://93.184.216.34/other")
+    assert (moved["id"], moved["version"]) == (first["id"], 2)
+    [seen] = [a for a in api.get("/ci/agents", **auth) if a["name"] == "Forest"]
+    assert (seen["kind"], seen["version_id"]) == ("http", moved["version_id"])
+
+
+def test_a_key_cannot_take_over_another_kind_of_agent(api, agent, key):
+    auth = key("agents")
+    assert "not an HTTP agent" in connect(api, auth, 409, name=agent["name"])["error"]["message"]
+
+
+@pytest.mark.parametrize("endpoint", ["ftp://example.org/x", "https://name:secret@example.org/x"])
+def test_an_agent_needs_a_plain_web_address(api, key, endpoint):
+    assert api.call("PUT", "/ci/agents", None, json={"name": "x", "endpoint": endpoint}, **key("agents"))["error"]
+
+
+def test_an_agent_inside_the_network_is_never_called(api, full, key):
+    """The address is checked at every call, as for agents that a person adds."""
+    made = pin(api, full)
+    inside = connect(api, key("agents"), endpoint="http://169.254.169.254/latest")
+    body = {"name": "x", "dataset_version_id": made["version"]["id"], "configurations": [{"agent_id": inside["id"]}]}
+    started = api.post("/ci/benchmarks", body, 202, **full)["id"]
+    runs = api.get(f"/ci/benchmarks/{started}/runs", **full)["items"]
+    assert runs
+    assert all("private" in r["error"].lower() or "not allowed" in r["error"].lower() for r in runs), runs[0]["error"]
+
+
+def test_a_benchmark_can_be_stopped_and_an_interrupted_one_resumed(api, agent, full, monkeypatch):
+    from agentops_server.api import pipeline
+
+    made = pin(api, full)
+    waiting = []
+    submit = pipeline.submit
+    monkeypatch.setattr(pipeline, "submit", lambda *a: waiting.append(a))
+    body = {"name": "x", "dataset_version_id": made["version"]["id"], "configurations": [{"agent_id": agent["id"]}]}
+    one, two = (api.post("/ci/benchmarks", body, 202, **full)["id"] for _ in range(2))
+    assert api.post(f"/ci/benchmarks/{one}/cancel", {}, 200, **full)["status"] == "cancelled"
+    api.post(f"/ci/benchmarks/{one}/cancel", {}, 409, **full)
+    api.post(f"/ci/benchmarks/{two}/resume", {}, 409, **full)
+    with get_engine().begin() as connection:
+        connection.exec_driver_sql("UPDATE benchmarks SET status = 'interrupted' WHERE id = ?", (two,))
+    monkeypatch.setattr(pipeline, "submit", submit)
+    api.post(f"/ci/benchmarks/{two}/resume", {}, 202, **full)
+    assert api.get(f"/ci/benchmarks/{two}", **full)["status"] == "completed"

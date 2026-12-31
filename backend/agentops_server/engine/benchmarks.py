@@ -394,6 +394,7 @@ def benchmark_results(db: Session, benchmark: Benchmark) -> dict[str, Any]:
                 "label": config.label,
                 "agent_id": config.agent_id,
                 "provider": config.resolved_config.get("provider"),
+                "endpoint": bool(config.resolved_config.get("endpoint")),
                 "model": config.resolved_config.get("model"),
                 "architecture": config.resolved_config.get("architecture"),
                 "overrides": config.overrides,

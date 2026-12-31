@@ -12,8 +12,10 @@ from sqlalchemy import func, select
 from .. import datasets
 from ..config import get_settings
 from ..context import KeyContext, api_key_access, audit
+from ..demo import add_agent_version
+from ..engine.agent_config import AgentConfig
 from ..engine.benchmarks import benchmark_results, create_benchmark, execute_benchmark
-from ..errors import AppError, bad_request
+from ..errors import AppError, bad_request, conflict
 from ..evaluation import REGISTRY
 from ..jobs import submit
 from ..models import (
@@ -29,7 +31,8 @@ from ..models import (
     TestCase,
 )
 from ..security import limiter
-from .benchmarks import BenchmarkIn
+from .agents import check_config
+from .benchmarks import BenchmarkIn, stop_benchmark
 from .common import Body, owned, row
 from .datasets import _require_valid
 from .projects import full_settings
@@ -64,6 +67,12 @@ class CheckedDatasetIn(Body):
 class EvaluatorIn(Body):
     name: str = Field(min_length=1, max_length=120)
     type: Literal["exact_match", "expected_output"] = "expected_output"
+
+
+class HttpAgentIn(Body):
+    name: str = Field(min_length=1, max_length=120)
+    description: str = Field("", max_length=4000)
+    endpoint: str = Field(max_length=2000, pattern=r"^https?://")
 
 
 def _audit(ctx: KeyContext, action: str, target: str, **details: Any) -> None:
@@ -131,6 +140,35 @@ def agents(ctx: KeyContext = Depends(api_key_access("read"))) -> list[dict[str, 
     return out
 
 
+@router.put("/agents")
+def connect_agent(body: HttpAgentIn, ctx: KeyContext = Depends(api_key_access("agents"))) -> dict[str, Any]:
+    """Connect an agent that answers over HTTP. The same name gets a new version when its address changed. Other kinds
+    of agents, and agents with this name that work differently, are not touched."""
+    config = AgentConfig(provider="http", endpoint=body.endpoint)  # type: ignore[call-arg]
+    if problems := check_config(ctx.db, ctx.project.id, "http", config):
+        raise bad_request(problems[0], problems)
+    agent = ctx.db.scalar(select(Agent).where(Agent.project_id == ctx.project.id, Agent.name == body.name))
+    if agent is None:
+        agent = Agent(
+            project_id=ctx.project.id, name=body.name, description=body.description, framework="custom", kind="http",
+            tags=["pipeline"],
+        )  # fmt: skip
+        ctx.db.add(agent)
+        ctx.db.flush()
+        _audit(ctx, "agent.created", agent.name)
+    elif agent.kind != "http":
+        raise conflict(f"'{body.name}' already exists and is not an HTTP agent. Choose another name.")
+    if agent.status != "active":
+        raise conflict(f"'{body.name}' is not active. Activate it in the web application first.")
+    version = ctx.db.get(AgentVersion, agent.current_version_id) if agent.current_version_id else None
+    if version is None or version.config.get("endpoint") != body.endpoint:
+        version = add_agent_version(
+            ctx.db, agent, config.model_dump(mode="json"), "Connected by a pipeline", ctx.key.created_by
+        )
+    ctx.db.commit()
+    return {"id": agent.id, "name": agent.name, "version_id": version.id, "version": version.number}
+
+
 @router.put("/evaluators")
 def ensure_evaluator(body: EvaluatorIn, ctx: KeyContext = Depends(api_key_access("datasets"))) -> dict[str, Any]:
     """The evaluator with this name, created when it is new. Only the two that compare with the expected answer."""
@@ -175,11 +213,34 @@ def start(body: BenchmarkIn, ctx: KeyContext = Depends(api_key_access("run"))) -
         concurrency=limits["max_concurrency"],
     )
     if benchmark.total > limits["max_benchmark_runs"]:
-        raise bad_request(f"This benchmark needs {benchmark.total:,} runs, more than the project allows")
+        raise bad_request(
+            f"This benchmark needs {benchmark.total:,} runs. The project limit is {limits['max_benchmark_runs']:,}."
+        )
     _audit(ctx, "benchmark.started", benchmark.name, runs=benchmark.total)
     ctx.db.commit()
     submit(execute_benchmark, benchmark.id)
     return {k: getattr(benchmark, k) for k in ("id", "name", "status", "total")}
+
+
+@router.post("/benchmarks/{benchmark_id}/cancel")
+def cancel(benchmark_id: str, ctx: KeyContext = Depends(api_key_access("run"))) -> dict[str, Any]:
+    """Stop a benchmark. Answers that already came in are kept."""
+    benchmark = owned(ctx.db, Benchmark, benchmark_id, ctx.project.id, "Benchmark")
+    stop_benchmark(ctx.db, benchmark)
+    _audit(ctx, "benchmark.cancelled", benchmark.name)
+    ctx.db.commit()
+    return {k: getattr(benchmark, k) for k in ("id", "name", "status", "done", "total")}
+
+
+@router.post("/benchmarks/{benchmark_id}/resume", status_code=202)
+def resume(benchmark_id: str, ctx: KeyContext = Depends(api_key_access("run"))) -> dict[str, Any]:
+    """Continue a benchmark that a restart of the server interrupted. Finished answers are not asked again."""
+    benchmark = owned(ctx.db, Benchmark, benchmark_id, ctx.project.id, "Benchmark")
+    if benchmark.status != "interrupted":
+        raise conflict("Only an interrupted benchmark can be resumed")
+    ctx.db.commit()
+    submit(execute_benchmark, benchmark.id)
+    return {k: getattr(benchmark, k) for k in ("id", "name", "status", "done", "total")}
 
 
 @router.get("/benchmarks/{benchmark_id}/results")
