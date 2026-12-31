@@ -20,7 +20,7 @@ export interface ProjectSettings {
   };
   regional: { timezone: string; currency_note: string };
   execution: {
-    max_concurrency: number; max_benchmark_runs: number; monthly_cost_alert_usd: number | null; max_eval_cost_usd: number;
+    max_concurrency: number; max_benchmark_runs: number; monthly_cost_alert_usd: number | null; require_verdict: boolean; max_eval_cost_usd: number;
     max_eval_tokens: number; max_eval_requests: number; max_concurrent_evaluations: number; eval_timeout_s: number;
     eval_max_retries: number; authorize_above_usd: number;
   };
@@ -127,7 +127,11 @@ export interface DatasetRow {
 }
 export interface DatasetVersion {
   id: string; number: number; parent_id: string | null; content_hash: string; case_count: number; origin: string;
-  note: string; created_at: string; benchmarks: number; current: boolean;
+  note: string; created_at: string; benchmarks: number; current: boolean; provenance: Provenance | null;
+}
+export interface Provenance {
+  dataset_id: string; version: string; sha256: string; verdict: "PASS" | "WARNING" | "BLOCK"; quality_score: number | null;
+  decision_hash: string; checked_at: string | null; checked_by: string; findings: string[]; source_url: string; trail_url: string;
 }
 export interface DatasetDetail extends Omit<DatasetRow, "version"> {
   versions: DatasetVersion[]; version: DatasetVersion | null; cases: TestCase[]; problems: Problem[];
@@ -167,7 +171,7 @@ export interface Metrics {
   estimated: { cost_usd: number | null; cost_complete: boolean; cost_per_success_usd: number | null };
 }
 export interface ConfigResult {
-  id: string; label: string; agent_id: string; provider: string; model: string; architecture: string; overrides: Json;
+  id: string; label: string; agent_id: string; provider: string; endpoint?: boolean; model: string; architecture: string; overrides: Json;
   changes: { setting: string; from: unknown; to: unknown }[]; metrics: Metrics; scores: Record<string, { nature: string; mean: number; count: number }>;
 }
 export interface Comparison {
@@ -183,7 +187,7 @@ export interface BenchmarkDetail extends Omit<BenchmarkRow, "labels" | "dataset"
   dataset_version_id: string; evaluator_version_ids: string[]; snapshot: Snapshot; results: BenchmarkResults;
 }
 export interface Snapshot {
-  dataset?: { name: string; version: number; content_hash: string }; trials?: number; seed?: number;
+  dataset?: { name: string; version: number; content_hash: string; provenance?: Provenance }; trials?: number; seed?: number;
   price_version?: number | null; software?: Record<string, string>;
   evaluators?: { name: string; type: string; version: number; threshold: number }[];
   configurations?: { label: string; agent: string; agent_version: number; config_hash: string }[];

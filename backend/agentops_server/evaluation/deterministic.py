@@ -20,6 +20,11 @@ def as_text(value: Any) -> str:
     return value if isinstance(value, str) else json.dumps(value, sort_keys=True, ensure_ascii=False)
 
 
+def answer_text(output: Any) -> str:
+    """The answer of a run as text. An agent may answer with the number 0 or with false, and only None is no answer."""
+    return "" if output is None else as_text(output)
+
+
 def as_json(value: Any) -> Any:
     """Parse text as JSON, tolerating a Markdown code fence around it. Raises ValueError."""
     if not isinstance(value, str):
@@ -47,7 +52,7 @@ class ExactMatch(Evaluator):
     def evaluate(self, ctx: EvalContext, config: Config) -> EvalResult:
         if ctx.expected is None:
             return EvalResult.skipped("The test case has no expected output")
-        actual, expected = as_text(ctx.output or ""), as_text(ctx.expected)
+        actual, expected = answer_text(ctx.output), as_text(ctx.expected)
         if config.ignore_whitespace:
             actual, expected = " ".join(actual.split()), " ".join(expected.split())
         if config.ignore_case:
@@ -71,7 +76,7 @@ class StringSimilarity(Evaluator):
     def evaluate(self, ctx: EvalContext, config: StrictConfig) -> EvalResult:
         if ctx.expected is None:
             return EvalResult.skipped("The test case has no expected output")
-        a, b = normalise(ctx.output or "")[:20_000], normalise(ctx.expected)[:20_000]
+        a, b = normalise(answer_text(ctx.output))[:20_000], normalise(ctx.expected)[:20_000]
         ratio = difflib.SequenceMatcher(None, a, b, autojunk=False).ratio()
         return EvalResult(round(ratio, 4), f"Texts are {ratio:.0%} similar", "Similarity to expected output")
 
@@ -92,7 +97,7 @@ class ExpectedOutput(Evaluator):
         if ctx.expected is None:
             return EvalResult.skipped("The test case has no expected output")
         output, expected = ctx.output, ctx.expected
-        evidence = {"expected": as_text(expected)[:500], "actual": as_text(output or "")[:500]}
+        evidence = {"expected": as_text(expected)[:500], "actual": answer_text(output)[:500]}
         if isinstance(expected, (dict, list)):
             try:
                 ok = _same(as_json(output), expected, config.numeric_tolerance)
@@ -100,14 +105,24 @@ class ExpectedOutput(Evaluator):
                 return EvalResult(0.0, "Output is not valid JSON", "Same structure and values", evidence)
             return EvalResult(float(ok), "JSON values match" if ok else "JSON values differ", "Same JSON", evidence)
         if isinstance(expected, (int, float)) and not isinstance(expected, bool):
-            found = [float(n) for n in re.findall(r"-?\d+(?:\.\d+)?", as_text(output or "").replace(",", ""))]
+            found = [float(n) for n in re.findall(r"-?\d+(?:\.\d+)?", answer_text(output).replace(",", ""))]
             ok = any(abs(n - expected) <= config.numeric_tolerance for n in found)
             return EvalResult(
                 float(ok), f"Expected {expected}; numbers found: {found[:10]}", "Contains expected number", evidence
             )
-        a, b = normalise(output or ""), normalise(expected)
-        ok = b in a if config.mode == "contains" else a == b
+        a, b = normalise(answer_text(output)), normalise(expected)
+        ok = b in a if config.mode == "contains" else a == b or _same_number(output, b)
         return EvalResult(float(ok), "Matches" if ok else "Does not match", f"Text {config.mode}", evidence)
+
+
+def _same_number(output: Any, expected: str) -> bool:
+    """An agent that answers with the JSON number 1.0 means the label 1. Text stays text: "1.0" is not "1"."""
+    if isinstance(output, bool) or not isinstance(output, (int, float)):
+        return False
+    try:
+        return float(expected) == output
+    except ValueError:
+        return False
 
 
 def _same(a: Any, b: Any, tolerance: float) -> bool:
@@ -187,7 +202,7 @@ class RegexMatch(Evaluator):
         if not pattern:
             return EvalResult.skipped("No pattern on the test case or the evaluator")
         try:
-            match = compile_custom(pattern).search(as_text(ctx.output or ""), timeout=REGEX_TIMEOUT)
+            match = compile_custom(pattern).search(answer_text(ctx.output), timeout=REGEX_TIMEOUT)
         except ValueError as exc:
             return EvalResult.error(str(exc))
         except TimeoutError:
@@ -438,7 +453,7 @@ class Grounded(Evaluator):
 
     def evaluate(self, ctx: EvalContext, config: StrictConfig) -> EvalResult:
         unsupported = unsupported_figures(ctx.input, ctx.output, [c["output"] for c in ctx.tool_calls])
-        total = len({f.text for _, f in figures.find(as_text(ctx.output or ""))})
+        total = len({f.text for _, f in figures.find(answer_text(ctx.output))})
         if not total:
             return EvalResult.skipped("The output contains no numbers or IDs")
         return EvalResult(
@@ -466,4 +481,4 @@ def _figures(text: str) -> set[str]:
 def unsupported_figures(task: Any, output: Any, sources: list[Any]) -> list[str]:
     """Figures in the output that neither the task nor a source contains, as they were written, in order."""
     given = [as_text(v) for v in (task, *sources) if v is not None]
-    return list(dict.fromkeys(f.text for _, f in figures.unsupported(as_text(output or ""), given)))
+    return list(dict.fromkeys(f.text for _, f in figures.unsupported(answer_text(output), given)))

@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from .. import __version__, jobs
 from ..adapters import ModelRequest, ProviderAdapter, ProviderError
 from ..adapters import ModelResponse as AdapterResponse
+from ..datasets import require_usable
 from ..db import session_scope, utcnow
 from ..engine.agent_config import digest
 from ..engine.runtime import resolve_adapter
@@ -223,6 +224,8 @@ def create(
     created_by: str,
     experiment_id: str | None,
 ) -> list[ModelEvaluation]:
+    for plan in plans:
+        require_usable(project.settings or {}, plan.version)
     prices = current_prices(db, project.id)
     estimates = [p.estimate(prices) for p in plans]
     missing = [e for e in estimates if e["authorization_required"] and e["authorization_token"] not in authorizations]

@@ -36,6 +36,8 @@ I wanted a tool that repeats the same tasks, shows the step that went wrong with
 - **Names why a run failed** in 13 types, each with the evidence that led to it.
 - **Turns a mistake into a test case** with two clicks, so it is checked every time.
 - **Benchmarks agents** on the same tasks and seeds, with repeated trials, 95% intervals, and a correction for comparing many agents.
+- **Knows where test data comes from.** A dataset can carry its source, version, hash and the verdict of a quality gate. Blocked data is refused, and a project
+  can insist on checked data. [DataTrail](https://github.com/LakshanGA-DEV/Datatrail) uses this to find out whether an agent failed or its test data was wrong.
 - **Guards your releases.** The [quality gate](#quality-gate) says passed, failed or not enough evidence, on screen or in your build pipeline.
 - **Keeps facts and opinions apart.** Objective checks decide. A model's opinion is shown beside them, with how often it agrees with people.
 - **Attacks your agents** with 16 built-in tests in 8 categories, and with tests you write, in a sandbox with made-up data.
@@ -97,7 +99,8 @@ The same tasks, several times each, so that one lucky run proves nothing.
 | ![Every task and trial](docs/ui/screenshots/benchmark-tasks.webp) **Every task and trial** | ![Quality gate: passed, failed, or not enough evidence](docs/ui/screenshots/quality-gate.webp) **Quality gate: passed, failed, or not enough evidence** |
 | ![Everything needed to repeat a benchmark](docs/ui/screenshots/reproducibility.webp) **Everything needed to repeat a benchmark** | ![Experiments](docs/ui/screenshots/experiments.webp) **Experiments** |
 | ![A question, an expectation and the answer](docs/ui/screenshots/experiment.webp) **A question, an expectation and the answer** | ![Prompts and where they are used](docs/ui/screenshots/prompts.webp) **Prompts and where they are used** |
-| ![Two versions of a prompt](docs/ui/screenshots/prompt-compare.webp) **Two versions of a prompt** |   |
+| ![Two versions of a prompt](docs/ui/screenshots/prompt-compare.webp) **Two versions of a prompt** | ![Where checked test data comes from, and its verdict](docs/ui/screenshots/checked-dataset.webp) **Where checked test data comes from, and its verdict** |
+| ![Results that name the exact data version](docs/ui/screenshots/checked-benchmark.webp) **Results that name the exact data version** |   |
 
 ### 5. Keep it safe
 
@@ -145,7 +148,7 @@ Evaluate a model alone, without an agent around it.
 | ![Team](docs/ui/screenshots/team.webp) **Team** | ![What each role may do](docs/ui/screenshots/roles.webp) **What each role may do** |
 | ![Audit history](docs/ui/screenshots/audit-history.webp) **Audit history** | ![Privacy: what is hidden and how long data is kept](docs/ui/screenshots/privacy.webp) **Privacy: what is hidden and how long data is kept** |
 | ![Limits](docs/ui/screenshots/limits.webp) **Limits** | ![Password and open sessions](docs/ui/screenshots/sessions.webp) **Password and open sessions** |
-| ![Appearance](docs/ui/screenshots/appearance.webp) **Appearance** |   |
+| ![Appearance](docs/ui/screenshots/appearance.webp) **Appearance** | ![A key gets only the rights it needs](docs/ui/screenshots/key-scopes.webp) **A key gets only the rights it needs** |
 
 ### On a phone and a tablet
 
@@ -267,7 +270,7 @@ flowchart LR
 
 | Suite | Run it with | Size |
 |---|---|---|
-| Backend and SDK | `.venv/bin/pytest` in `backend` | 510 tests, on SQLite and PostgreSQL |
+| Backend and SDK | `.venv/bin/pytest` in `backend` | 571 tests, on SQLite and PostgreSQL |
 | Web app | `npm test` in `frontend` | 22 tests |
 | Browser | `npm run e2e` in `frontend` | 26 tests, with accessibility checks and four screen sizes |
 

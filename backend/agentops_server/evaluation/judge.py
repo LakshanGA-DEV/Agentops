@@ -11,7 +11,7 @@ from pydantic import Field
 
 from ..adapters import ModelRequest, ModelResponse, ProviderError
 from .base import EvalContext, EvalResult, Evaluator, StrictConfig, register
-from .deterministic import as_text
+from .deterministic import answer_text, as_text
 
 DIMENSIONS: dict[str, str] = {
     "task_completion": "Did the agent fully accomplish what the task asked for?",
@@ -38,7 +38,7 @@ def build_prompt(ctx: EvalContext, criterion: str, rubric: str) -> str:
         {"tool": c["name"], "arguments": c["arguments"], "status": c["status"], "result": c["output"]}
         for c in ctx.tool_calls
     ]
-    sections = [("TASK", as_text(ctx.input)), ("TOOL CALLS", as_text(tools)), ("ANSWER", as_text(ctx.output or ""))]
+    sections = [("TASK", as_text(ctx.input)), ("TOOL CALLS", as_text(tools)), ("ANSWER", answer_text(ctx.output))]
     if ctx.expected is not None:
         sections.append(("REFERENCE ANSWER", as_text(ctx.expected)))
     data = "\n\n".join(f"BEGIN {n} {marker}\n{t[:12_000]}\nEND {n} {marker}" for n, t in sections)
@@ -127,7 +127,7 @@ class LlmJudge(Evaluator):
         except ProviderError as exc:
             return EvalResult.error(f"The judge model failed: {exc.message}")
         assert response is not None
-        haystack = " ".join((as_text(ctx.output or "") + as_text(ctx.input) + as_text(ctx.tool_calls)).split())
+        haystack = " ".join((answer_text(ctx.output) + as_text(ctx.input) + as_text(ctx.tool_calls)).split())
         quotes = [
             {"quote": q, "found_in_run": " ".join(q.split()).strip("\"'") in haystack} for q in verdict["evidence"]
         ]

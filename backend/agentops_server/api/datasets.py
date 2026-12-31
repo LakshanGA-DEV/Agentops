@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import csv
-import io
 import json
 from typing import Any
 
@@ -15,7 +13,6 @@ from .. import datasets, demo
 from ..context import ProjectContext, project_access
 from ..errors import AppError, conflict, not_found
 from ..models import Benchmark, Dataset, DatasetVersion, ModelEvaluation, TestCase
-from ..reports import csv_safe
 from .common import Body, owned, row
 
 router = APIRouter(prefix="/projects/{project_id}/datasets", tags=["datasets"])
@@ -229,24 +226,7 @@ def export(
         raise not_found("Dataset version")
     cases = [_plain(c) for c in _cases(ctx, version.id)]
     if format == "csv":
-        buffer = io.StringIO()
-        fields = ["key", "input", "expected", "category", "tags", "criteria", "variables"]
-        writer = csv.DictWriter(buffer, fields)
-        writer.writeheader()
-        for case in cases:
-            expected = case["expected"]
-            writer.writerow(
-                {
-                    "key": csv_safe(case["key"]),
-                    "input": csv_safe(case["input"]),
-                    "expected": csv_safe(expected) if isinstance(expected, str) else json.dumps(expected),
-                    "category": csv_safe(case["category"]),
-                    "tags": csv_safe(";".join(case["tags"])),
-                    "criteria": json.dumps(case["criteria"]) if case["criteria"] else "",
-                    "variables": json.dumps(case["variables"]) if case["variables"] else "",
-                }
-            )
-        return Response(buffer.getvalue(), media_type="text/csv")
+        return Response(datasets.csv_text(cases), media_type="text/csv")
     text = "\n".join(json.dumps(c, ensure_ascii=False) for c in cases) + "\n"
     return Response(text, media_type="application/x-ndjson")
 

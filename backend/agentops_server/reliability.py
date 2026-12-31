@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from .evaluation.deterministic import _figures, as_text, unsupported_figures
+from .evaluation.deterministic import _figures, answer_text, as_text, unsupported_figures
 from .models import Evaluation, Run, Span
 
 TAXONOMY: dict[str, dict[str, str]] = {
@@ -225,7 +225,7 @@ def classify(
 
     if failed:
         named = _ids(run.input)
-        answered = bool(_figures(as_text(run.output or "")))  # giving up early names nothing
+        answered = bool(_figures(answer_text(run.output)))  # giving up early names nothing
         for span in tools:
             touched = _ids(span.input)
             sources = set().union(*[_ids(t.output) for t in tools if t.sequence < span.sequence] or [set()])
@@ -292,7 +292,7 @@ _STATE_FIELDS = ("status", "state", "decision", "result", "outcome")
 
 def _contradicted(run: Run, tools: Sequence[Span]) -> str:
     """The task asks for a state, a tool gave it in one word, and the answer does not contain that word."""
-    task, answer = as_text(run.input or "").casefold(), as_text(run.output or "").casefold()
+    task, answer = as_text(run.input or "").casefold(), answer_text(run.output).casefold()
     for span in tools:
         if span.status != "ok" or not isinstance(span.output, dict):
             continue
@@ -306,4 +306,4 @@ def _contradicted(run: Run, tools: Sequence[Span]) -> str:
 def _shares_words(run: Run) -> bool:
     """False when the answer repeats nothing specific from the task, which suggests it was abandoned."""
     named = _figures(as_text(run.input or ""))
-    return not named or bool(named & _figures(as_text(run.output or ""))) or bool(_figures(as_text(run.output or "")))
+    return not named or bool(named & _figures(answer_text(run.output))) or bool(_figures(answer_text(run.output)))

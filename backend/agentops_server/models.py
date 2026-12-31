@@ -218,10 +218,12 @@ class DatasetVersion(Base):
     parent_id: Mapped[str | None] = mapped_column(String(32), default=None)
     content_hash: Mapped[str] = mapped_column(String(64))
     case_count: Mapped[int] = mapped_column(Integer, default=0)
-    origin: Mapped[str] = mapped_column(String(30), default="manual")  # manual | csv | jsonl | builtin | run
+    origin: Mapped[str] = mapped_column(String(30), default="manual")  # manual | csv | jsonl | builtin | run | pipeline
     note: Mapped[str] = mapped_column(Text, default="")
     created_by: Mapped[str] = mapped_column(String(32), default="")
     created_at: Mapped[datetime] = created()
+    # Which outside dataset version the cases were made from, and what its quality gate said. An edit drops it.
+    provenance: Mapped[Json | None] = mapped_column(JSON(none_as_null=True), default=None)
 
 
 class TestCase(Base):

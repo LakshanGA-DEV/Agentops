@@ -57,6 +57,21 @@ def test_expected_output(output, expected, score):
     assert run("expected_output", output=output, expected=expected).score == score
 
 
+@pytest.mark.parametrize(
+    ("output", "expected", "score"),
+    [(0, "0", 1), (0.0, "0", 1), (1.0, "1", 1), (False, "False", 1), (0, 0, 1), (None, "0", 0), (1, "0", 0), ("1.0", "1", 0), (True, "1", 0)],
+)  # fmt: skip
+def test_zero_and_false_are_answers(output, expected, score):
+    """A classifier behind an HTTP agent often answers with the number 0. That used to count as no answer."""
+    assert run("expected_output", output=output, expected=expected).score == score
+
+
+def test_every_text_evaluator_sees_a_zero():
+    assert run("exact_match", output=0, expected="0").score == 1
+    assert run("string_similarity", output=0, expected="0").score == 1
+    assert run("regex", {"pattern": "^0$"}, output=0).score == 1
+
+
 def test_expected_output_contains_mode():
     assert (
         run("expected_output", {"mode": "contains"}, output="Yes, it is shipped today", expected="shipped").score == 1
