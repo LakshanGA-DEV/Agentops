@@ -5,9 +5,11 @@ from __future__ import annotations
 import random
 
 import pytest
+from sqlalchemy import update
 
 from agentops_server import datasets
 from agentops_server.db import get_engine
+from agentops_server.models import Benchmark
 
 SHA = "a" * 64
 CASES = [
@@ -296,7 +298,7 @@ def test_a_benchmark_can_be_stopped_and_an_interrupted_one_resumed(api, agent, f
     api.post(f"/ci/benchmarks/{one}/cancel", {}, 409, **full)
     api.post(f"/ci/benchmarks/{two}/resume", {}, 409, **full)
     with get_engine().begin() as connection:
-        connection.exec_driver_sql("UPDATE benchmarks SET status = 'interrupted' WHERE id = ?", (two,))
+        connection.execute(update(Benchmark).where(Benchmark.id == two).values(status="interrupted"))
     monkeypatch.setattr(pipeline, "submit", submit)
     api.post(f"/ci/benchmarks/{two}/resume", {}, 202, **full)
     assert api.get(f"/ci/benchmarks/{two}", **full)["status"] == "completed"
